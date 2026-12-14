@@ -11,6 +11,17 @@ CREATE TABLE IF NOT EXISTS maquis_profile (
   configure_le_ms INTEGER NOT NULL
 )''';
 
+const _stockMovementsTable = '''
+CREATE TABLE IF NOT EXISTS mouvements_stock (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  id_boisson INTEGER NOT NULL,
+  type_mouvement TEXT NOT NULL CHECK(type_mouvement IN ('initial','entree','vente')),
+  quantite_signee INTEGER NOT NULL CHECK(quantite_signee <> 0),
+  cout_unitaire INTEGER NOT NULL CHECK(cout_unitaire >= 0),
+  reference_vente INTEGER,
+  date_ms INTEGER NOT NULL
+)''';
+
 /// Base de démonstration LOCALE. Non synchronisée avec Firebase.
 class MaquisDatabase {
   MaquisDatabase._();
@@ -19,9 +30,10 @@ class MaquisDatabase {
 
   Future<void> open() async {
     final base = await getDatabasesPath();
-    _db = await openDatabase('$base/maquispro_test_v1.db', version: 2,
+    _db = await openDatabase('$base/maquispro_test_v1.db', version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await db.execute(_profileTable);
+        if (oldVersion < 3) await db.execute(_stockMovementsTable);
       },
       onCreate: (db, version) async {
         await db.execute(_profileTable);
@@ -40,9 +52,15 @@ class MaquisDatabase {
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           libelle TEXT NOT NULL, montant INTEGER NOT NULL CHECK(montant >= 0),
           date_ms INTEGER NOT NULL)''');
-        await db.insert('boissons', {
+        await db.execute(_stockMovementsTable);
+        final drinkId = await db.insert('boissons', {
           'nom':'Castel 65 cl','code_barres':null,
           'prix_achat':550,'prix_vente':650,'stock':24,
+        });
+        await db.insert('mouvements_stock', {
+          'id_boisson':drinkId,'type_mouvement':'initial',
+          'quantite_signee':24,'cout_unitaire':550,
+          'date_ms':DateTime.now().millisecondsSinceEpoch,
         });
       },
     );
@@ -95,9 +113,18 @@ class MaquisDatabase {
       throw ArgumentError('Nom, prix ou stock invalide.');
     }
     final trimmed=barcode?.trim() ?? '';
-    await _db.insert('boissons', {
-      'nom':name.trim(), 'code_barres':trimmed.isEmpty?null:trimmed,
-      'prix_achat':purchasePrice,'prix_vente':salePrice,'stock':stock,
+    await _db.transaction((txn) async {
+      final id = await txn.insert('boissons', {
+        'nom':name.trim(), 'code_barres':trimmed.isEmpty?null:trimmed,
+        'prix_achat':purchasePrice,'prix_vente':salePrice,'stock':stock,
+      });
+      if (stock > 0) {
+        await txn.insert('mouvements_stock', {
+          'id_boisson':id,'type_mouvement':'initial',
+          'quantite_signee':stock,'cout_unitaire':purchasePrice,
+          'date_ms':DateTime.now().millisecondsSinceEpoch,
+        });
+      }
     });
   }
 
@@ -110,6 +137,11 @@ class MaquisDatabase {
         [quantity,purchasePrice,id],
       );
       if(rows!=1) throw StateError('Boisson introuvable.');
+      await txn.insert('mouvements_stock', {
+        'id_boisson':id,'type_mouvement':'entree',
+        'quantite_signee':quantity,'cout_unitaire':purchasePrice,
+        'date_ms':DateTime.now().millisecondsSinceEpoch,
+      });
     });
   }
 
@@ -129,7 +161,8 @@ class MaquisDatabase {
   }
 
   Future<Sale> sellById(int id,String server) async {
-    if(server.trim().isEmpty) throw ArgumentError('Serveur obligatoire.');
+    final normalizedServer = server.trim();
+    if(normalizedServer.isEmpty) throw ArgumentError('Serveur obligatoire.');
     return _db.transaction<Sale>((txn) async {
       final rows=await txn.query('boissons',where:'id = ?',whereArgs:[id],limit:1);
       if(rows.isEmpty) throw StateError('Boisson inconnue.');
@@ -141,11 +174,16 @@ class MaquisDatabase {
       if(updated!=1) throw StateError('Stock insuffisant.');
       final now=DateTime.now().millisecondsSinceEpoch;
       final saleId=await txn.insert('ventes', {
-        'id_boisson':id,'boisson':drink.name,'serveur':server.trim(),
+        'id_boisson':id,'boisson':drink.name,'serveur':normalizedServer,
         'prix_achat':drink.purchasePrice,'prix_vente':drink.salePrice,
         'date_ms':now,
       });
-      return Sale(id:saleId,drinkName:drink.name,server:server,
+      await txn.insert('mouvements_stock', {
+        'id_boisson':id,'type_mouvement':'vente',
+        'quantite_signee':-1,'cout_unitaire':drink.purchasePrice,
+        'reference_vente':saleId,'date_ms':now,
+      });
+      return Sale(id:saleId,drinkName:drink.name,server:normalizedServer,
         price:drink.salePrice,cost:drink.purchasePrice,
         timestamp:DateTime.fromMillisecondsSinceEpoch(now));
     });
