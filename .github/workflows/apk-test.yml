@@ -2,6 +2,13 @@ name: Construire APK MaquisPro (test)
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [supabase-multi-maquis]
+    paths:
+      - 'lib/**'
+      - 'test/**'
+      - 'pubspec.yaml'
+      - '.github/workflows/apk-test.yml'
   push:
     branches: [main]
     paths:
@@ -35,6 +42,8 @@ jobs:
           sed -i '/<manifest /a\    <uses-permission android:name="android.permission.CAMERA" />' android/app/src/main/AndroidManifest.xml
       - name: Installer les dependances
         run: flutter pub get
+      - name: Analyser le code
+        run: flutter analyze --no-fatal-infos
       - name: Executer les tests
         run: flutter test
       - name: Compiler APK de test
