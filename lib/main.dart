@@ -378,7 +378,9 @@ class _MaquisHomeState extends State<MaquisHome> {
             style: const TextStyle(color: Colors.white, fontSize: 17),
             items: servers.map((person) => DropdownMenuItem(value: person, child: Text(person))).toList(),
             onChanged: (value) {
-              if (value != null) setState(() => server = value);
+              if (value != null) {
+                setState(() => server = value);
+              }
             },
           ),
           const Text('Le client paie, le serveur dépose en caisse centrale, puis scanne.',
