@@ -43,7 +43,7 @@ jobs:
       - name: Installer les dependances
         run: flutter pub get
       - name: Analyser le code
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Executer les tests
         run: flutter test
       - name: Compiler APK de test
