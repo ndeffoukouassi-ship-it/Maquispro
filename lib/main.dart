@@ -12,7 +12,7 @@ const darkGreen = Color(0xFF064430);
 const gold = Color(0xFFD4AF37);
 const blue = Color(0xFFE4F3FF);
 
-String fcfa(int n) => n.toString() + ' F CFA';
+String fcfa(int n) => '$n F CFA';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -155,18 +155,22 @@ class _MaquisHomeState extends State<MaquisHome> {
     final result = await Navigator.of(context).push<Sale>(
       MaterialPageRoute(builder: (_) => ScannerPage(server: server)),
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     await HapticFeedback.mediumImpact();
-    setState(() => lastSale = result.drinkName + ' - ' + fcfa(result.price));
+    if (!mounted) return;
+    setState(() => lastSale = '${result.drinkName} - ${fcfa(result.price)}');
     await reload();
-    notice('VENTE ENREGISTRÉE : ' + result.drinkName + ' - ' + fcfa(result.price));
+    if (!mounted) return;
+    notice('VENTE ENREGISTRÉE : ${result.drinkName} - ${fcfa(result.price)}');
   }
 
   Future<void> demoSale(Drink drink) async {
     try {
       final result = await MaquisDatabase.instance.sellById(drink.id, server);
-      setState(() => lastSale = result.drinkName + ' - ' + fcfa(result.price));
+      if (!mounted) return;
+      setState(() => lastSale = '${result.drinkName} - ${fcfa(result.price)}');
       await reload();
+      if (!mounted) return;
       notice('TEST LOCAL : une vente fictive enregistrée.');
     } catch (e) {
       notice(e.toString(), error: true);
@@ -217,7 +221,7 @@ class _MaquisHomeState extends State<MaquisHome> {
                 await reload();
                 notice('Boisson ajoutée au catalogue local.');
               } catch (e) {
-                notice('Saisie invalide : ' + e.toString(), error: true);
+                notice('Saisie invalide : $e', error: true);
               }
             },
             child: const Text('Enregistrer'),
@@ -234,7 +238,7 @@ class _MaquisHomeState extends State<MaquisHome> {
     await showDialog<void>(
       context: context,
       builder: (dialog) => AlertDialog(
-        title: Text('Livraison : ' + drink.name),
+        title: Text('Livraison : ${drink.name}'),
         content: Column(mainAxisSize: MainAxisSize.min, children: [
           field(count, 'Bouteilles reçues', numeric: true),
           field(purchase, 'Nouveau prix d achat', numeric: true),
@@ -325,7 +329,7 @@ class _MaquisHomeState extends State<MaquisHome> {
       Card(child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          Text('Dépenses enregistrées : ' + fcfa(s.expensesTotal)),
+          Text('Dépenses enregistrées : ${fcfa(s.expensesTotal)}'),
           const SizedBox(height: 8),
           OutlinedButton.icon(onPressed: expense, icon: const Icon(Icons.add), label: const Text('Ajouter une dépense')),
         ]),
@@ -336,10 +340,7 @@ class _MaquisHomeState extends State<MaquisHome> {
         child: ListTile(
           leading: Icon(Icons.local_drink, color: drink.stock <= 5 ? Colors.red : green),
           title: Text(drink.name, style: const TextStyle(fontWeight: FontWeight.w700)),
-          subtitle: Text('Stock : ' + drink.stock.toString() +
-            ' | Achat ' + fcfa(drink.purchasePrice) +
-            ' | Vente ' + fcfa(drink.salePrice) +
-            '\nMarge brute : ' + fcfa(drink.grossProfitPerUnit)),
+          subtitle: Text('Stock : ${drink.stock} | Achat ${fcfa(drink.purchasePrice)} | Vente ${fcfa(drink.salePrice)}\nMarge brute : ${fcfa(drink.grossProfitPerUnit)}'),
           isThreeLine: true,
           trailing: IconButton(
             tooltip: 'Nouvelle livraison',
@@ -352,9 +353,8 @@ class _MaquisHomeState extends State<MaquisHome> {
       if (s.sales.isEmpty) const Text('Aucune vente enregistrée pour le moment.'),
       ...s.sales.take(30).map((sale) => ListTile(
         leading: const Icon(Icons.check_circle_outline, color: green),
-        title: Text(sale.drinkName + ' - ' + fcfa(sale.price)),
-        subtitle: Text(sale.server + ' | ' + sale.timestamp.toLocal().toString().substring(0,16) +
-          ' | marge ' + fcfa(sale.grossProfit)),
+        title: Text('${sale.drinkName} - ${fcfa(sale.price)}'),
+        subtitle: Text('${sale.server} | ${sale.timestamp.toLocal().toString().substring(0, 16)} | marge ${fcfa(sale.grossProfit)}'),
       )),
       const SizedBox(height: 28),
       const Text('Mode démonstration : ces données restent uniquement sur ce téléphone.',
@@ -417,7 +417,7 @@ class _MaquisHomeState extends State<MaquisHome> {
       ...s.sales.take(8).map((sale) => ListTile(
         leading: const Icon(Icons.receipt_long, color: green),
         title: Text(sale.drinkName + ' - ' + fcfa(sale.price)),
-        subtitle: Text('Serveur : ' + sale.server),
+        subtitle: Text('Serveur : ${sale.server}'),
       )),
     ],
   );
