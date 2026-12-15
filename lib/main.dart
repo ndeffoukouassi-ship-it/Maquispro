@@ -377,7 +377,9 @@ class _MaquisHomeState extends State<MaquisHome> {
             iconEnabledColor: gold,
             style: const TextStyle(color: Colors.white, fontSize: 17),
             items: servers.map((person) => DropdownMenuItem(value: person, child: Text(person))).toList(),
-            onChanged: (value) { if (value != null) setState(() => server = value); },
+            onChanged: (value) {
+              if (value != null) setState(() => server = value);
+            },
           ),
           const Text('Le client paie, le serveur dépose en caisse centrale, puis scanne.',
             style: TextStyle(color: Colors.white)),
@@ -406,7 +408,7 @@ class _MaquisHomeState extends State<MaquisHome> {
       ...s.drinks.map((drink) => Card(
         child: ListTile(
           title: Text(drink.name),
-          subtitle: Text(fcfa(drink.salePrice) + ' | stock : ' + drink.stock.toString()),
+          subtitle: Text('${fcfa(drink.salePrice)} | stock : ${drink.stock}'),
           trailing: OutlinedButton(
             onPressed: drink.stock > 0 ? () => demoSale(drink) : null,
             child: const Text('Tester'),
@@ -416,7 +418,7 @@ class _MaquisHomeState extends State<MaquisHome> {
       heading('Dernières ventes'),
       ...s.sales.take(8).map((sale) => ListTile(
         leading: const Icon(Icons.receipt_long, color: green),
-        title: Text(sale.drinkName + ' - ' + fcfa(sale.price)),
+        title: Text('${sale.drinkName} - ${fcfa(sale.price)}'),
         subtitle: Text('Serveur : ${sale.server}'),
       )),
     ],
