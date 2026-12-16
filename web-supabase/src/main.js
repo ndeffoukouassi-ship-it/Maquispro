@@ -745,6 +745,32 @@ function bind(){
       p_code:f.elements.codeBarres.value.trim()||null
     }),()=> 'Boisson enregistrée ; ajoute ensuite son stock.');
   };
+  $('#stockRows').addEventListener('click',e=>{
+    const b=e.target.closest('[data-edit-drink]');if(!b||!['proprietaire','gerant'].includes(state.role))return;
+    const p=state.products.find(x=>x.id===b.dataset.editDrink);if(!p)return;
+    const f=$('#editDrinkForm');f.hidden=false;f.elements.boissonId.value=p.id;
+    f.elements.nom.value=p.nom;f.elements.codeBarres.value=p.code_barres||'';
+    f.elements.prixAchat.value=p.prix_achat;f.elements.prixVente.value=p.prix_vente;
+    f.elements.stock.value=p.stock;f.elements.motif.value='';
+    f.scrollIntoView({behavior:'smooth',block:'center'});
+  });
+  $('#cancelEditDrink').onclick=()=>{$('#editDrinkForm').hidden=true;};
+  $('#editDrinkForm').onsubmit=async e=>{
+    e.preventDefault();const f=e.currentTarget;
+    if(!['proprietaire','gerant'].includes(state.role))return status('Modification réservée au responsable.',true);
+    const button=f.querySelector('button[type=submit]');button.disabled=true;
+    try{
+      const result=await rpc('mp_modifier_boisson',{p_maquis:state.tenant,p_boisson:f.elements.boissonId.value,
+        p_nom:f.elements.nom.value.trim(),p_code:f.elements.codeBarres.value.trim()||null,
+        p_achat:Number(f.elements.prixAchat.value),p_vente:Number(f.elements.prixVente.value),
+        p_stock:Number(f.elements.stock.value),p_motif:f.elements.motif.value.trim()});
+      f.hidden=true;f.reset();
+      status('Boisson modifiée. Stock : '+result.stock_avant+' → '+result.stock_apres+
+        ' (écart '+(result.ecart>0?'+':'')+result.ecart+'). Historique mis à jour.');
+      await refresh();
+    }catch(error){status(errorText(error),true);}
+    finally{button.disabled=false;}
+  };
   $('#stockForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget;
     void submitRpc(f,'mp_approvisionner',()=>({
