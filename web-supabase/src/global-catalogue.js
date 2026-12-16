@@ -36,7 +36,7 @@ export function initGlobalCatalogue({client,state,rpc,refresh,showPage,assertOnl
   $('#globalCatalogueAdd').onsubmit=e=>addProduct(e).catch(x=>message(x.message,true));
   $('#globalCatalogueRefresh').onclick=()=>void pending();
   $('#globalCataloguePending').onclick=async e=>{const b=e.target.closest('[data-global-review]');if(!b||!state.admin)return;try{const {error}=await client.from('mp_catalogue_produits').update({statut:b.dataset.globalReview}).eq('id',b.dataset.id).eq('statut','en_attente');if(error)throw error;await pending();status('Décision de modération enregistrée.');}catch(x){status(x.message,true);}};
-  document.addEventListener('click',e=>{if(e.target.closest('[data-page="catalogue"]')){if(!state.user)message('Connecte-toi pour accéder au catalogue.');}});
+  document.addEventListener('click',e=>{if(e.target.closest('[data-page="catalogue"]')){if(!state.user)message('Connecte-toi pour accéder au catalogue.');const panel=$('#globalCatalogueModeration');if(panel){panel.hidden=!state.admin;if(state.admin)void pending();}}});
   document.addEventListener('visibilitychange',()=>{if(document.hidden)void stopCamera();});
   return {refreshPending:pending,stopCamera};
 }
