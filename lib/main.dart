@@ -6,6 +6,7 @@ import 'database.dart';
 import 'models.dart';
 import 'maquis_profile.dart';
 import 'maquis_setup.dart';
+import 'catalogue_page.dart';
 
 const green = Color(0xFF08623F);
 const darkGreen = Color(0xFF064430);
@@ -330,6 +331,19 @@ class _MaquisHomeState extends State<MaquisHome> {
           OutlinedButton.icon(onPressed: expense, icon: const Icon(Icons.add), label: const Text('Ajouter une dépense')),
         ]),
       )),
+      heading('Catalogue général des boissons'),
+      FilledButton.icon(
+        onPressed: () async {
+          await Navigator.of(context).push<void>(MaterialPageRoute(
+            builder: (_) => const CataloguePage(),
+          ));
+          await reload();
+        },
+        icon: const Icon(Icons.qr_code_2),
+        label: const Text('Scanner / référencer une boisson'),
+      ),
+      const Text('Catalogue enregistré sur cet appareil dans cette version de démonstration.',
+        style: TextStyle(fontSize: 12)),
       heading('Stock central'),
       FilledButton.icon(onPressed: addDrink, icon: const Icon(Icons.add_circle_outline), label: const Text('Nouvelle boisson')),
       ...s.drinks.map((drink) => Card(
