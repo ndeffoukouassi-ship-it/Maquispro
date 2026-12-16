@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
+import { initGlobalCatalogue } from './global-catalogue.js';
 import { exportCatalogue } from './catalog-export.js';
 import {resumeParc,filtrerParc,TARIFS_IGC} from './admin-summary.mjs';
 import {emailRateLimit,authMessage,waitLabel,EMAIL_RETRY_MINUTES,EMAIL_LIMIT_MINUTES} from './auth-feedback.mjs';
@@ -845,6 +846,7 @@ function bind(){
   }
   $('#exportExcel').onclick=()=>downloadCatalogue('xlsx');
   $('#exportWord').onclick=()=>downloadCatalogue('docx');
+  initGlobalCatalogue({client,state,rpc,refresh,showPage,assertOnline,status,esc});
 }
 async function init(){
   bind();
