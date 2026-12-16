@@ -2,6 +2,13 @@ import 'package:sqflite/sqflite.dart';
 import 'models.dart';
 import 'maquis_profile.dart';
 
+const _catalogueTable = '''
+CREATE TABLE IF NOT EXISTS catalogue_boissons (
+  code_barres TEXT PRIMARY KEY, nom TEXT NOT NULL, marque TEXT,
+  categorie TEXT, volume TEXT, emballage TEXT, photo_url TEXT,
+  cree_le_ms INTEGER NOT NULL
+)''';
+
 const _profileTable = '''
 CREATE TABLE IF NOT EXISTS maquis_profile (
   id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -19,9 +26,10 @@ class MaquisDatabase {
 
   Future<void> open() async {
     final base = await getDatabasesPath();
-    _db = await openDatabase('$base/maquispro_test_v1.db', version: 2,
+    _db = await openDatabase('$base/maquispro_test_v1.db', version: 3,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await db.execute(_profileTable);
+        if (oldVersion < 3) await db.execute(_catalogueTable);
       },
       onCreate: (db, version) async {
         await db.execute(_profileTable);
@@ -47,6 +55,25 @@ class MaquisDatabase {
       },
     );
   }
+
+  Future<void> saveCatalogueDrink({required String barcode, required String name,
+    String? brand, String? category, String? volume, String? packaging,
+    String? photoUrl}) async {
+    final code = barcode.trim();
+    if (code.length < 8 || code.length > 14 || name.trim().isEmpty) {
+      throw ArgumentError('Code-barres ou nom de boisson invalide.');
+    }
+    await _db.insert('catalogue_boissons', {
+      'code_barres': code, 'nom': name.trim(),
+      'marque': brand?.trim(), 'categorie': category,
+      'volume': volume?.trim(), 'emballage': packaging?.trim(),
+      'photo_url': photoUrl?.trim(),
+      'cree_le_ms': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
+  }
+
+  Future<List<Map<String, Object?>>> catalogueDrinks() =>
+      _db.query('catalogue_boissons', orderBy: 'nom COLLATE NOCASE ASC');
 
   /// Un seul établissement de démonstration par installation locale.
   /// La séparation multi-maquis sécurisée sera assurée par Firebase Auth + Firestore.
