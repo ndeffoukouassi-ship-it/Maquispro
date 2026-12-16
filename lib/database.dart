@@ -33,6 +33,7 @@ class MaquisDatabase {
       },
       onCreate: (db, version) async {
         await db.execute(_profileTable);
+        await db.execute(_catalogueTable);
         await db.execute('''CREATE TABLE boissons (
           id INTEGER PRIMARY KEY AUTOINCREMENT,
           nom TEXT NOT NULL, code_barres TEXT UNIQUE,
