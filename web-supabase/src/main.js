@@ -286,8 +286,10 @@ function render(){
   $('#stockRows').innerHTML=p.length?p.map(x=>
     '<tr><td>'+esc(x.nom)+'</td><td class="manager-price">'+(state.role==='serveur'?'—':money(x.prix_achat))+
     '</td><td>'+money(x.prix_vente)+'</td><td><strong>'+safeNum(x.stock)+'</strong></td><td>'+
-    esc(x.code_barres||'Non renseigné')+'</td></tr>').join('')
-    :'<tr><td colspan="5">Aucune boisson enregistrée pour cet établissement.</td></tr>';
+    esc(x.code_barres||'Non renseigné')+'</td><td>'+
+    (['proprietaire','gerant'].includes(state.role)?'<button type="button" class="secondary3d" data-edit-drink="'+esc(x.id)+'">Modifier</button>':'—')+
+    '</td></tr>').join('')
+    :'<tr><td colspan="6">Aucune boisson enregistrée pour cet établissement.</td></tr>';
   $('#stockSelect').innerHTML=p.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nom)+'</option>').join('');
   $('#inventoryFields').innerHTML=p.map(x=>'<label class="inventory-item">'+esc(x.nom)+' (théorique : '+safeNum(x.stock)+')'+
     '<input type="number" name="'+esc(x.id)+'" min="0" max="999999999" step="1" placeholder="Quantité comptée"></label>').join('');
