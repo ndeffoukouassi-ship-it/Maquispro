@@ -514,3 +514,5 @@ body > header,body > main,body > footer{
 
 /* Catalogue mondial des boissons */
 #page-catalogue .form{display:grid;gap:12px;margin:14px 0;padding:16px}#page-catalogue label{display:grid;gap:6px}#page-catalogue input,#page-catalogue select{width:100%;min-height:42px}#globalCatalogueVideo{width:100%;max-height:280px;object-fit:cover;border-radius:12px}#globalCatalogueMatches .card{margin:10px 0;padding:14px}
+
+.drink-label-thumb{width:42px;height:56px;object-fit:cover;border-radius:7px;vertical-align:middle;border:1px solid #d4b15a;margin-right:7px}.drink-label-empty{display:inline-block;width:42px;color:#8298a8;text-align:center}.label-photo-preview{display:block;max-width:100%;max-height:260px;object-fit:contain;border:2px solid #d4b15a;border-radius:12px;background:#fff}#labelPhotoVideo{width:100%;max-height:300px;object-fit:cover;border-radius:12px}#labelPhotoControls{margin-top:14px}
