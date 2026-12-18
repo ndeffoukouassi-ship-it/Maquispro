@@ -29,7 +29,7 @@ const state={
   preinscriptions:[],preinscriptionLoading:false,
   myMaquis:[],invitationToken:validInviteToken.test(managerInviteParam||'')?managerInviteParam:null,
   managerLink:'',
-  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false
+  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,labelStream:null,labelBlob:null,labelObjectUrl:null
 };
 function status(message,bad=false){
   $('#status').textContent=message;
@@ -264,6 +264,16 @@ async function loadAdminClients(){
     $('#adminRefresh').disabled=false;
   }
 }
+function stopLabelCamera(){if(state.labelStream){state.labelStream.getTracks().forEach(t=>t.stop());state.labelStream=null;}const v=$('#labelPhotoVideo');if(v){v.pause();v.srcObject=null;v.hidden=true;}$('#labelCameraCapture').hidden=true;$('#labelCameraStop').hidden=true;}
+function clearLabelPreview(){state.labelBlob=null;if(state.labelObjectUrl){URL.revokeObjectURL(state.labelObjectUrl);state.labelObjectUrl=null;}const p=$('#labelPhotoPreview');if(p){p.removeAttribute('src');p.hidden=true;}if($('#labelPhotoSave'))$('#labelPhotoSave').disabled=true;}
+function initLabelPhotoControls(){if($('#labelPhotoControls'))return;const host=document.createElement('section');host.id='labelPhotoControls';host.className='card form';host.innerHTML='<h3>Photo de l’étiquette</h3><p class="hint">Photographie le devant de la bouteille. La photo sera privée et liée à cette boisson.</p><video id="labelPhotoVideo" playsinline muted hidden></video><img id="labelPhotoPreview" class="label-photo-preview" alt="Aperçu de l’étiquette" hidden><div class="row"><button type="button" id="labelCameraStart" class="green3d">Ouvrir la caméra</button><button type="button" id="labelCameraCapture" class="gold3d" hidden>Prendre la photo</button><button type="button" id="labelCameraStop" class="minor" hidden>Fermer la caméra</button></div><label>Ou choisir une photo<input id="labelPhotoFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment"></label><button type="button" id="labelPhotoSave" class="gold3d" disabled>Enregistrer la photo</button><p id="labelPhotoStatus" class="hint" aria-live="polite"></p>';$('#editDrinkForm').append(host);
+$('#labelCameraStart').onclick=async()=>{try{stopLabelCamera();state.labelStream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:1280}}});const v=$('#labelPhotoVideo');v.srcObject=state.labelStream;v.hidden=false;await v.play();$('#labelCameraCapture').hidden=false;$('#labelCameraStop').hidden=false;$('#labelPhotoStatus').textContent='Cadrez bien l’étiquette puis prenez la photo.';}catch{$('#labelPhotoStatus').textContent='Caméra indisponible : autorisez son accès ou choisissez une photo.';}};
+$('#labelCameraStop').onclick=stopLabelCamera;
+$('#labelCameraCapture').onclick=()=>{const v=$('#labelPhotoVideo');if(!v.videoWidth)return;const c=document.createElement('canvas'),scale=Math.min(1,1600/v.videoWidth);c.width=Math.round(v.videoWidth*scale);c.height=Math.round(v.videoHeight*scale);c.getContext('2d').drawImage(v,0,0,c.width,c.height);c.toBlob(blob=>{if(blob)acceptLabelPhoto(blob);},'image/webp',0.86);stopLabelCamera();};
+$('#labelPhotoFile').onchange=async e=>{const file=e.target.files?.[0];if(!file)return;if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){$('#labelPhotoStatus').textContent='Choisis une image JPG, PNG ou WebP de 5 Mo maximum.';e.target.value='';return;}try{const bitmap=await createImageBitmap(file),c=document.createElement('canvas'),scale=Math.min(1,1600/bitmap.width);c.width=Math.round(bitmap.width*scale);c.height=Math.round(bitmap.height*scale);c.getContext('2d').drawImage(bitmap,0,0,c.width,c.height);bitmap.close();c.toBlob(blob=>{if(blob)acceptLabelPhoto(blob);},'image/webp',0.86);}catch{$('#labelPhotoStatus').textContent='Impossible de lire cette image.';}};
+$('#labelPhotoSave').onclick=saveLabelPhoto;}
+function acceptLabelPhoto(blob){clearLabelPreview();state.labelBlob=blob;state.labelObjectUrl=URL.createObjectURL(blob);const p=$('#labelPhotoPreview');p.src=state.labelObjectUrl;p.hidden=false;$('#labelPhotoSave').disabled=false;$('#labelPhotoStatus').textContent='Aperçu prêt. Vérifie l’étiquette avant l’enregistrement.';}
+async function saveLabelPhoto(){const id=$('#editDrinkForm').elements.boissonId.value,blob=state.labelBlob;if(!uuidRE.test(id)||!blob||!state.tenant||!['proprietaire','gerant'].includes(state.role))return;const button=$('#labelPhotoSave');button.disabled=true;try{const path=state.tenant+'/'+id+'/'+crypto.randomUUID()+'.webp';const {error:upErr}=await client.storage.from('mp-etiquettes').upload(path,blob,{contentType:'image/webp',upsert:false});if(upErr)throw upErr;const {error}=await client.rpc('mp_enregistrer_photo_boisson',{p_maquis:state.tenant,p_boisson:id,p_image_path:path});if(error){await client.storage.from('mp-etiquettes').remove([path]);throw error;}$('#labelPhotoStatus').textContent='Photo enregistrée avec succès.';state.labelBlob=null;if(state.labelObjectUrl){URL.revokeObjectURL(state.labelObjectUrl);state.labelObjectUrl=null;}await refresh();}catch(e){$('#labelPhotoStatus').textContent='Échec : '+errorText(e);button.disabled=false;}}
 function render(){
   const s=state.stats,p=state.products;
   $('#maquisName').textContent=state.maquis?.nom||'Votre maquis';
@@ -284,7 +294,7 @@ function render(){
   $('#reportExpenses').textContent=money(s.depenses);
   $('#reportNet').textContent=money(s.beneficeNetEstime);
   $('#stockRows').innerHTML=p.length?p.map(x=>
-    '<tr><td>'+esc(x.nom)+'</td><td class="manager-price">'+(state.role==='serveur'?'—':money(x.prix_achat))+
+    '<tr><td>'+(x.image_url?'<img class="drink-label-thumb" src="'+esc(x.image_url)+'" alt="Étiquette '+esc(x.nom)+'">':'<span class="drink-label-empty">—</span>')+' '+esc(x.nom)+'</td><td class="manager-price">'+(state.role==='serveur'?'—':money(x.prix_achat))+
     '</td><td>'+money(x.prix_vente)+'</td><td><strong>'+safeNum(x.stock)+'</strong></td><td>'+
     esc(x.code_barres||'Non renseigné')+'</td><td>'+
     (['proprietaire','gerant'].includes(state.role)?'<button type="button" class="secondary3d" data-edit-drink="'+esc(x.id)+'">Modifier</button>':'—')+
@@ -306,7 +316,7 @@ async function refresh(){
     const [maquis,drinks,summary,sales]=await Promise.all([
       client.from('mp_maquis').select('id,nom,ville,statut,expire_le').eq('id',tenant).single(),
       isServer?client.rpc('mp_catalogue_serveur',{p_maquis:tenant}):
-        client.from('mp_boissons').select('id,nom,prix_achat,prix_vente,stock,code_barres,actif').eq('maquis_id',tenant).order('nom'),
+        client.from('mp_boissons').select('id,nom,prix_achat,prix_vente,stock,code_barres,actif,image_path').eq('maquis_id',tenant).order('nom'),
       client.rpc('mp_tableau_de_bord',{p_maquis:tenant}),
       isServer?client.rpc('mp_mes_ventes',{p_maquis:tenant}):
         client.from('mp_ventes').select('operation_id,nom_boisson,prix_vente,cree_le').eq('maquis_id',tenant).order('cree_le',{ascending:false}).limit(60)
@@ -315,6 +325,7 @@ async function refresh(){
     if(gen!==state.generation)return;
     state.maquis=maquis.data;
     state.products=(drinks.data||[]).filter(x=>x.actif!==false);
+    if(!isServer)state.products=await Promise.all(state.products.map(async x=>{if(!x.image_path)return x;const {data,error}=await client.storage.from('mp-etiquettes').createSignedUrl(x.image_path,3600);return {...x,image_url:error?null:data?.signedUrl||null};}));
     state.stats=summary.data||{};
     state.sales=sales.data||[];
     render();
@@ -751,12 +762,14 @@ function bind(){
     const b=e.target.closest('[data-edit-drink]');if(!b||!['proprietaire','gerant'].includes(state.role))return;
     const p=state.products.find(x=>x.id===b.dataset.editDrink);if(!p)return;
     const f=$('#editDrinkForm');f.hidden=false;f.elements.boissonId.value=p.id;
+    const pv=$('#labelPhotoPreview');if(pv){pv.src=p.image_url||'';pv.hidden=!p.image_url;}
     f.elements.nom.value=p.nom;f.elements.codeBarres.value=p.code_barres||'';
     f.elements.prixAchat.value=p.prix_achat;f.elements.prixVente.value=p.prix_vente;
     f.elements.stock.value=p.stock;f.elements.motif.value='';
     f.scrollIntoView({behavior:'smooth',block:'center'});
   });
-  $('#cancelEditDrink').onclick=()=>{$('#editDrinkForm').hidden=true;};
+  $('#cancelEditDrink').onclick=()=>{$('#editDrinkForm').hidden=true;stopLabelCamera();clearLabelPreview();};
+  initLabelPhotoControls();
   $('#editDrinkForm').onsubmit=async e=>{
     e.preventDefault();const f=e.currentTarget;
     if(!['proprietaire','gerant'].includes(state.role))return status('Modification réservée au responsable.',true);
