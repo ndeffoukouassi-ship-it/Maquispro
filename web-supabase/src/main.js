@@ -4,6 +4,8 @@ import { exportCatalogue } from './catalog-export.js';
 import {resumeParc,filtrerParc,TARIFS_IGC} from './admin-summary.mjs';
 import {emailRateLimit,authMessage,waitLabel,EMAIL_RETRY_MINUTES,EMAIL_LIMIT_MINUTES} from './auth-feedback.mjs';
 import { labelSaleSimulation } from './label-sale-test.mjs';
+import { matchLabelText } from './label-matching.mjs';
+import { recognizeLabelImage } from './label-ocr.mjs';
 import './style.css';
 
 const $=s=>document.querySelector(s);
@@ -30,7 +32,7 @@ const state={
   preinscriptions:[],preinscriptionLoading:false,
   myMaquis:[],invitationToken:validInviteToken.test(managerInviteParam||'')?managerInviteParam:null,
   managerLink:'',
-  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,saleLabelPhotoUrl:null,labelStream:null,labelBlob:null,labelObjectUrl:null
+  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,saleLabelPhotoUrl:null,saleLabelOcrVersion:0,labelStream:null,labelBlob:null,labelObjectUrl:null
 };
 function status(message,bad=false){
   $('#status').textContent=message;
@@ -486,6 +488,7 @@ async function enterAfterAuth(user){
     :'Compte connecté. Aucun maquis ne t’a encore été attribué par le propriétaire ou IGC.');
 }
 function resetLabelSaleTest(){
+  state.saleLabelOcrVersion++;
   if(state.saleLabelPhotoUrl)URL.revokeObjectURL(state.saleLabelPhotoUrl);
   state.saleLabelPhotoUrl=null;
   $('#labelSalePhotoFile').value='';
@@ -787,22 +790,40 @@ function bind(){
   $('#labelSalePhotoFile').onchange=async e=>{
     const file=e.target.files?.[0];if(!file)return;
     resetLabelSaleTest();
-    const generation=state.generation;
+    const generation=state.generation,scanVersion=state.saleLabelOcrVersion;
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024){
       $('#labelSaleStatus').textContent='Choisis une photo JPG, PNG ou WebP de 15 Mo maximum.';return;
     }
     try{
-      const bitmap=await createImageBitmap(file);bitmap.close();
-      if(generation!==state.generation)return;
+      const bitmap=await createImageBitmap(file);
+      if(generation!==state.generation||scanVersion!==state.saleLabelOcrVersion){bitmap.close();return;}
+      const canvas=document.createElement('canvas'),scale=Math.min(1,1800/Math.max(bitmap.width,bitmap.height));
+      canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+      const context=canvas.getContext('2d');context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);context.drawImage(bitmap,0,0,canvas.width,canvas.height);bitmap.close();
       if(state.saleLabelPhotoUrl)URL.revokeObjectURL(state.saleLabelPhotoUrl);
       state.saleLabelPhotoUrl=URL.createObjectURL(file);
       $('#labelSalePhotoPreview').src=state.saleLabelPhotoUrl;
       $('#labelSalePhotoPreview').hidden=false;
-      $('#labelSaleStatus').textContent='Étiquette photographiée. Sélectionne la boisson puis indique la quantité.';
+      $('#labelSaleStatus').textContent='Lecture automatique de l’étiquette… Tu peux aussi choisir la boisson manuellement.';
       updateLabelSaleTest();
-    }catch{$('#labelSaleStatus').textContent='Impossible de lire la photo. Réessaie.';}
+      try{
+        const read=await recognizeLabelImage(canvas);
+        if(generation!==state.generation||scanVersion!==state.saleLabelOcrVersion)return;
+        if($('#labelSaleDrink').value)return;
+        const suggestion=matchLabelText(read.text,read.confidence,state.products);
+        if(suggestion.kind==='match'){
+          $('#labelSaleDrink').value=suggestion.id;
+          $('#labelSaleStatus').textContent='Boisson proposée : '+suggestion.nom+'. Vérifie le nom et la contenance, puis valide la vente test.';
+          updateLabelSaleTest();
+        }else{
+          $('#labelSaleStatus').textContent=suggestion.kind==='ambiguous'?'Plusieurs boissons possibles. Choisis la bonne référence.':'Nom non reconnu avec suffisamment de certitude. Choisis la boisson ou reprends la photo.';
+        }
+      }catch{
+        if(generation===state.generation&&scanVersion===state.saleLabelOcrVersion&&!$('#labelSaleDrink').value)$('#labelSaleStatus').textContent='Lecture automatique indisponible. Choisis la boisson manuellement ou reprends la photo.';
+      }
+    }catch{if(generation===state.generation&&scanVersion===state.saleLabelOcrVersion)$('#labelSaleStatus').textContent='Impossible de lire la photo. Réessaie.';}
   };
-  $('#labelSaleDrink').onchange=()=>{ $('#labelSaleStatus').textContent='';updateLabelSaleTest(); };
+  $('#labelSaleDrink').onchange=()=>{ state.saleLabelOcrVersion++;$('#labelSaleStatus').textContent='';updateLabelSaleTest(); };
   $('#labelSaleQuantity').oninput=()=>{ $('#labelSaleStatus').textContent='';updateLabelSaleTest(); };
   $('#labelSaleConfirm').onclick=()=>{
     try{
