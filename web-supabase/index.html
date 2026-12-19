@@ -74,8 +74,21 @@
     <p class="hint">Le client paie d'abord ; le serveur dépose l'argent en caisse, puis scanne. Le scan déclare la vente ; ce n'est pas une preuve bancaire.</p>
     <form id="saleForm" class="form card">
       <label>Mode de paiement déclaré<select id="paymentMethod"><option value="especes">Espèces déposées</option><option value="wave">Wave (déclaration non vérifiée)</option><option value="orange_money">Orange Money (déclaration non vérifiée)</option><option value="mtn_money">MTN Money (déclaration non vérifiée)</option></select></label>
-      <button id="startCamera" class="green3d" type="button">▣ Ouvrir la caméra et scanner</button>
-      <video id="video" playsinline muted hidden></video>
+      <section class="label-sale-mode">
+        <h3>Mode 1 — Flasher l’étiquette</h3>
+        <p class="hint">Photographie l’étiquette, vérifie la photo puis choisis la boisson correspondante pour confirmer la vente.</p>
+        <input id="labelSalePhotoFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
+        <button id="labelSalePhotoButton" class="gold3d" type="button">📷 Flasher l’étiquette</button>
+        <img id="labelSalePhotoPreview" class="label-photo-preview" alt="Photo de l’étiquette à vérifier" hidden>
+        <label>Boisson correspondante<select id="labelSaleDrink"><option value="">Choisir la boisson photographiée</option></select></label>
+        <button id="labelSaleConfirm" class="green3d" type="button" disabled>Confirmer la vente</button>
+        <p id="labelSaleStatus" class="hint" aria-live="polite"></p>
+      </section>
+      <section class="barcode-sale-mode">
+        <h3>Mode 2 — Scanner le code-barres</h3>
+        <button id="startCamera" class="green3d" type="button">▣ Ouvrir la caméra et scanner</button>
+        <video id="video" playsinline muted hidden></video>
+      </section>
       <button id="stopCamera" class="minor" type="button" hidden>Arrêter la caméra</button>
       <label>Code-barres (saisie de secours)<input id="barcode" inputmode="numeric" autocomplete="off" placeholder="Numéro exact figurant sur la bouteille"></label>
       <button class="gold3d" type="submit">Enregistrer le scan saisi</button>
