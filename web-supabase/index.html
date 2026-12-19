@@ -76,12 +76,14 @@
       <label>Mode de paiement déclaré<select id="paymentMethod"><option value="especes">Espèces déposées</option><option value="wave">Wave (déclaration non vérifiée)</option><option value="orange_money">Orange Money (déclaration non vérifiée)</option><option value="mtn_money">MTN Money (déclaration non vérifiée)</option></select></label>
       <section class="label-sale-mode">
         <h3>Mode 1 — Flasher l’étiquette</h3>
-        <p class="hint">Photographie l’étiquette, vérifie la photo puis choisis la boisson correspondante pour confirmer la vente.</p>
+        <p class="hint">Mode TEST : photographie l’étiquette et choisis la boisson correspondante. Aucune vente, recette ou sortie de stock réelle ne sera enregistrée.</p>
         <input id="labelSalePhotoFile" type="file" accept="image/jpeg,image/png,image/webp" capture="environment" hidden>
         <button id="labelSalePhotoButton" class="gold3d" type="button">📷 Flasher l’étiquette</button>
         <img id="labelSalePhotoPreview" class="label-photo-preview" alt="Photo de l’étiquette à vérifier" hidden>
         <label>Boisson correspondante<select id="labelSaleDrink"><option value="">Choisir la boisson photographiée</option></select></label>
-        <button id="labelSaleConfirm" class="green3d" type="button" disabled>Confirmer la vente</button>
+        <label>Quantité de bouteilles<input id="labelSaleQuantity" type="number" min="1" max="100" step="1" value="1" inputmode="numeric" required></label>
+        <p id="labelSaleTotal" class="result" aria-live="polite"></p>
+        <button id="labelSaleConfirm" class="green3d" type="button" disabled>Valider la vente test</button>
         <p id="labelSaleStatus" class="hint" aria-live="polite"></p>
       </section>
       <section class="barcode-sale-mode">
