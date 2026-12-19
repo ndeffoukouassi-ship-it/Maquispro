@@ -29,7 +29,7 @@ const state={
   preinscriptions:[],preinscriptionLoading:false,
   myMaquis:[],invitationToken:validInviteToken.test(managerInviteParam||'')?managerInviteParam:null,
   managerLink:'',
-  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,labelStream:null,labelBlob:null,labelObjectUrl:null
+  stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,saleLabelPhotoUrl:null,labelStream:null,labelBlob:null,labelObjectUrl:null
 };
 function status(message,bad=false){
   $('#status').textContent=message;
@@ -301,6 +301,7 @@ function render(){
     '</td></tr>').join('')
     :'<tr><td colspan="6">Aucune boisson enregistrée pour cet établissement.</td></tr>';
   $('#stockSelect').innerHTML=p.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nom)+'</option>').join('');
+  $('#labelSaleDrink').innerHTML='<option value="">Choisir la boisson photographiée</option>'+p.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nom)+' — '+money(x.prix_vente)+(x.code_barres?'':' · sans code-barres')+'</option>').join('');
   $('#inventoryFields').innerHTML=p.map(x=>'<label class="inventory-item">'+esc(x.nom)+' (théorique : '+safeNum(x.stock)+')'+
     '<input type="number" name="'+esc(x.id)+'" min="0" max="999999999" step="1" placeholder="Quantité comptée"></label>').join('');
   $('#salesList').innerHTML=state.sales.length
@@ -749,6 +750,28 @@ function bind(){
     catch(error){$('#scanMessage').classList.add('bad');$('#scanMessage').textContent=errorText(error);status(errorText(error),true);}
   };
   $('#startCamera').onclick=async()=>{try{await startCamera();}catch(e){status(errorText(e),true);}};
+  $('#labelSalePhotoButton').onclick=()=>$('#labelSalePhotoFile').click();
+  $('#labelSalePhotoFile').onchange=e=>{
+    const file=e.target.files?.[0];if(!file)return;
+    if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024){
+      $('#labelSaleStatus').textContent='Choisis une photo JPG, PNG ou WebP de 5 Mo maximum.';e.target.value='';return;
+    }
+    if(state.saleLabelPhotoUrl)URL.revokeObjectURL(state.saleLabelPhotoUrl);
+    state.saleLabelPhotoUrl=URL.createObjectURL(file);
+    $('#labelSalePhotoPreview').src=state.saleLabelPhotoUrl;
+    $('#labelSalePhotoPreview').hidden=false;
+    $('#labelSaleStatus').textContent='Étiquette photographiée. Vérifie la photo puis sélectionne la boisson correspondante.';
+    $('#labelSaleConfirm').disabled=false;
+  };
+  $('#labelSaleConfirm').onclick=async()=>{
+    const product=state.products.find(x=>x.id===$('#labelSaleDrink').value);
+    if(!product)return $('#labelSaleStatus').textContent='Sélectionne la boisson correspondant à la photo.';
+    if(!product.code_barres)return $('#labelSaleStatus').textContent='Cette boisson n’a pas de code-barres enregistré. Utilise le scanner ou demande au gérant de compléter sa fiche.';
+    const button=$('#labelSaleConfirm');button.disabled=true;
+    try{await sale(product.code_barres);$('#labelSaleStatus').textContent='Vente confirmée pour '+product.nom+'.';}
+    catch(error){$('#labelSaleStatus').textContent=errorText(error);$('#scanMessage').classList.add('bad');}
+    finally{button.disabled=false;}
+  };
   $('#stopCamera').onclick=()=>void stopCamera();
   $('#addDrinkForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget;
