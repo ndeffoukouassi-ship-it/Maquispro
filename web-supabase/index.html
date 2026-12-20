@@ -16,7 +16,13 @@
 <div class="notice" id="backendNotice">Pilote en développement : aucun encaissement réel sans validation du serveur et des licences.</div>
 <section id="authPanel" class="panel">
   <h1>Connexion sécurisée</h1>
-  <p>Chaque gérant et chaque serveur utilise son compte personnel. Saisissez l'identifiant du maquis fourni par IGC. L'administrateur IGC peut se connecter sans cet identifiant.</p>
+  <p>Le serveur se connecte avec son code personnel. Les propriétaires, gérants et administrateurs utilisent leur compte habituel.</p>
+  <form id="serverCodeLoginForm" class="form card">
+    <h3>Connexion serveur par code</h3>
+    <label>Code personnel du serveur<input id="serverLoginCode" name="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
+    <button class="green3d" type="submit">Se connecter avec mon code</button>
+    <p class="hint">Demande ton code personnel au propriétaire. Aucun e-mail nécessaire.</p>
+  </form>
   <form id="loginForm" class="form">
     <label>Code du maquis — à laisser vide pour IGC<input id="tenantId" name="tenant" autocomplete="off" placeholder="Laisser vide pour Administrateur IGC"></label><p class="hint">Ce code est attribué par IGC lors de la création d’un maquis. Ne saisis pas « MAQUIS-PRO » ni le nom de ton établissement.</p>
     <label>E-mail<input id="email" name="email" type="email" autocomplete="username" required placeholder="prenom@exemple.com"></label>
@@ -132,11 +138,20 @@
   <section id="page-equipe" class="page" hidden><h2>Personnel et accès</h2>
     <p class="hint">Un collaborateur doit d'abord disposer d'un compte Supabase, puis être autorisé par le propriétaire du maquis.</p>
     
-    <form id="teamForm" class="card form"><h3>Autoriser un serveur</h3>
-      <label>E-mail du serveur<input type="email" name="email" required></label>
-      <input type="hidden" name="role" value="serveur">
-      <button class="green3d">Donner accès au serveur</button>
-    </form>
+    <section id="serverCodesPanel" class="card form" hidden>
+      <h3>Serveurs — codes personnels</h3>
+      <form id="teamForm" class="form">
+        <label>Nom du serveur<input name="nom" maxlength="80" minlength="2" required autocomplete="off"></label>
+        <button class="green3d" type="submit">Générer son code</button>
+      </form>
+      <div id="serverCodeOutput" class="form" hidden>
+        <label>Code personnel (à transmettre uniquement à ce serveur)<input id="newServerCode" readonly autocomplete="off"></label>
+        <button id="copyServerCode" class="gold3d" type="button">Copier le code</button>
+        <p class="hint">Ce code n'est affiché qu'une fois. En cas de perte, retire l'accès puis crée un nouveau code.</p>
+      </div>
+      <div id="serverCodesList" aria-live="polite"></div>
+      <button id="refreshServerCodes" class="secondary3d" type="button">Actualiser les serveurs</button>
+    </section>
     <section id="managerInviteCard" class="card" hidden>
       <h3>Gérant de ce maquis</h3>
       <p id="managerCurrent" class="hint">Vérification du gérant en cours...</p>

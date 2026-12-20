@@ -6,6 +6,7 @@ import {emailRateLimit,authMessage,waitLabel,EMAIL_RETRY_MINUTES,EMAIL_LIMIT_MIN
 import { labelSaleSimulation } from './label-sale-test.mjs';
 import { matchLabelText } from './label-matching.mjs';
 import { recognizeLabelImage } from './label-ocr.mjs';
+import { credentialsFromCode } from './server-code.mjs';
 import './style.css';
 
 const $=s=>document.querySelector(s);
@@ -137,6 +138,7 @@ function resetUI(){
   state.role=null;state.tenant=null;state.maquis=null;
   state.products=[];state.sales=[];state.stats={};state.pendingId=null;state.pendingCode=null;
   resetLabelSaleTest();
+  $('#newServerCode').value='';$('#serverCodeOutput').hidden=true;$('#serverCodesList').textContent='';$('#serverCodesPanel').hidden=true;
   $('#appPanel').hidden=true;
   $('#myMaquisPanel').hidden=true;
   $('#appPanel').dataset.role='';
@@ -428,9 +430,10 @@ async function enterTenant(maquisId){
   $('#inventoryForm').hidden=server;
   $('#expenseManager').hidden=server;
   $('#teamForm').hidden=state.role!=='proprietaire';
+  $('#serverCodesPanel').hidden=state.role!=='proprietaire';
   $('#managerInviteCard').hidden=state.role!=='proprietaire';
   $('#managerInviteOutput').hidden=true;
-  if(state.role==='proprietaire')await loadCurrentManager();
+  if(state.role==='proprietaire'){await loadCurrentManager();void loadServerCodes();}
   $$('.actions button').forEach(b=>b.hidden=server&&!['scan','stock'].includes(b.dataset.page));
   await refresh();
   showPage('scan');
@@ -446,7 +449,7 @@ async function enterTenant(maquisId){
 async function enterAfterAuth(user){
   resetUI();state.user=user;
   $('#logout').hidden=false;
-  $('#changePassword').hidden=false;
+  $('#changePassword').hidden=user.app_metadata?.mp_code_server===true;
   $('#passwordRecoveryPanel').hidden=true;
   state.recoveryMode=false;
   state.admin=await rpc('mp_est_admin_igc')===true;
@@ -580,7 +583,60 @@ async function submitRpc(form,name,build,confirmation){
     return result;
   }catch(e){status(errorText(e),true);return null;}
 }
+async function serverCodesAction(action,extra={}){
+  assertOnline();
+  if(state.role!=='proprietaire'||!state.tenant)throw Error('Accès propriétaire requis.');
+  const {data,error}=await client.functions.invoke('maquis-server-code',{body:{action,maquis:state.tenant,...extra}});
+  if(error){
+    let message='';
+    try{message=(await error.context?.json())?.error||'';}catch{}
+    throw Error(message||'Service des codes indisponible.');
+  }
+  if(data?.error)throw Error(data.error);
+  return data;
+}
+async function loadServerCodes(){
+  if(state.role!=='proprietaire')return;
+  const generation=state.generation;
+  const list=$('#serverCodesList');list.textContent='Chargement…';
+  try{
+    const result=await serverCodesAction('list');
+    if(generation!==state.generation)return;
+    const servers=result?.servers||[];
+    list.innerHTML=servers.length?servers.map(x=>'<div class="row"><span>'+esc(x.nom)+'</span><button type="button" class="minor" data-revoke-server="'+esc(x.id)+'">Retirer l’accès</button></div>').join(''):'Aucun serveur actif.';
+  }catch(error){if(generation===state.generation)list.textContent=errorText(error);}
+}
 function bind(){
+  $('#serverCodeLoginForm').onsubmit=async e=>{
+    e.preventDefault();
+    if(!configured||!backendReady)return status('Service indisponible.',true);
+    const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
+    try{
+      const credentials=await credentialsFromCode(form.elements.code.value);
+      const {data,error}=await client.auth.signInWithPassword(credentials);
+      if(error||!data.user||data.user.app_metadata?.mp_code_server!==true)throw Error('Code serveur invalide ou désactivé.');
+      sessionStorage.removeItem('mp_tenant');$('#tenantId').value='';
+      await enterAfterAuth(data.user);
+      if(!state.myMaquis.some(m=>m.role==='serveur')){
+        await client.auth.signOut();throw Error('Ce code ne donne plus accès au maquis.');
+      }
+      form.reset();
+    }catch(error){status(errorText(error),true);}
+    finally{button.disabled=false;}
+  };
+  $('#refreshServerCodes').onclick=()=>void loadServerCodes();
+  $('#copyServerCode').onclick=async()=>{
+    try{await navigator.clipboard.writeText($('#newServerCode').value);status('Code copié. À transmettre uniquement au serveur.');}
+    catch{ $('#newServerCode').select();status('Sélectionne et copie le code.'); }
+  };
+  $('#serverCodesList').onclick=async e=>{
+    const button=e.target.closest('button[data-revoke-server]');if(!button)return;
+    if(!confirm('Retirer l’accès de ce serveur à ce maquis ?'))return;
+    const generation=state.generation;button.disabled=true;
+    try{await serverCodesAction('revoke',{user_id:button.dataset.revokeServer});if(generation===state.generation){$('#newServerCode').value='';$('#serverCodeOutput').hidden=true;status('Accès du serveur retiré.');await loadServerCodes();}}
+    catch(error){if(generation===state.generation)status(errorText(error),true);}
+    finally{button.disabled=false;}
+  };
   $('#chooseMaquis').onclick=()=>openMyMaquis();
   $('#myMaquisList').addEventListener('click',async e=>{
     const button=e.target.closest('button[data-enter-maquis]');
@@ -894,11 +950,16 @@ function bind(){
       p_maquis:state.tenant,p_periode:form.get('periodeType'),p_comptages:counts
     }),()=>'Inventaire enregistré ; aucune correction automatique du stock.');
   };
-  $('#teamForm').onsubmit=e=>{
-    e.preventDefault();const f=e.currentTarget;
-    void submitRpc(f,'mp_ajouter_membre',()=>({
-      p_maquis:state.tenant,p_email:f.elements.email.value.trim(),p_role:f.elements.role.value
-    }),()=>'Accès collaborateur accordé sur cet établissement.');
+  $('#teamForm').onsubmit=async e=>{
+    e.preventDefault();const form=e.currentTarget,button=form.querySelector('button'),generation=state.generation;
+    button.disabled=true;$('#newServerCode').value='';$('#serverCodeOutput').hidden=true;
+    try{
+      const result=await serverCodesAction('create',{nom:form.elements.nom.value.trim()});
+      if(generation!==state.generation)return;
+      $('#newServerCode').value=result.code;$('#serverCodeOutput').hidden=false;form.reset();
+      status('Code personnel créé. Transmets-le au serveur.');await loadServerCodes();
+    }catch(error){if(generation===state.generation)status(errorText(error),true);}
+    finally{button.disabled=false;}
   };
   $('#refreshPreinscriptions').onclick=()=>void loadPreinscriptions();
   $('#preinscriptionForm').onsubmit=async e=>{
@@ -984,7 +1045,7 @@ async function init(){
       ' Aucun paiement ni aucune vente réelle ne sont actifs.';
     $('#backendNotice').textContent='Version pilote de développement — opérations commerciales désactivées.';
     status('Supabase MaquisPro en préparation ; la démonstration Render reste disponible.',true);
-    for(const f of ['loginForm','addDrinkForm','stockForm','saleForm','expenseForm','inventoryForm','teamForm','createMaquisForm','activateForm']){
+    for(const f of ['loginForm','serverCodeLoginForm','addDrinkForm','stockForm','saleForm','expenseForm','inventoryForm','teamForm','createMaquisForm','activateForm']){
       document.querySelectorAll('#'+f+' button').forEach(b=>b.disabled=true);
     }
     $('#startCamera').disabled=true;
