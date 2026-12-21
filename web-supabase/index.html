@@ -13,7 +13,8 @@
 <main>
 <div class="notice" id="configWarning" hidden>La configuration Supabase du projet n'est pas encore ajoutée sur Render. Ce pilote n'est pas activé.</div>
 <div class="notice" id="status">Connexion Supabase en cours de préparation.</div>
-<div class="notice" id="backendNotice">Pilote en développement : aucun encaissement réel sans validation du serveur et des licences.</div>
+<div class="notice" id="backendNotice" role="status"></div>
+<style>#backendNotice:empty{display:none}</style>
 <section id="authPanel" class="panel">
   <h1>Connexion sécurisée</h1>
   <p>Choisissez votre profil</p>
