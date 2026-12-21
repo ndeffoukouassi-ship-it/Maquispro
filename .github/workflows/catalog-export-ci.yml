@@ -1,9 +1,15 @@
 name: Vérifier export Excel Word du catalogue MaquisPro
 
 on:
+  pull_request:
+    paths: ["web/**", "tests/**", ".github/workflows/catalog-export-ci.yml"]
   push:
     branches: [main]
     paths:
+      - 'web/catalogue.json'
+      - 'web/shared-catalogue.mjs'
+      - 'web/sw.js'
+      - 'tests/shared-catalogue.test.mjs'
       - 'web/catalog-export.mjs'
       - 'web/index.html'
       - 'web/app.js'
@@ -26,9 +32,11 @@ jobs:
         run: |
           node --check web/catalog-export.mjs
           node --check web/app.js
+          node --check web/shared-catalogue.mjs
       - name: Tester fichiers Excel XLSX et Word DOCX
-        run: node --test tests/catalog-export.test.mjs
+        run: node --test tests/catalog-export.test.mjs tests/shared-catalogue.test.mjs
       - name: Vérifier structure ZIP avec Python
         run: |
           node --input-type=module -e "import {writeFileSync} from 'node:fs'; import {createCatalogueFile} from './web/catalog-export.mjs'; for (const f of ['xlsx','docx']) { const v=createCatalogueFile([{name:'Castel 65 cl',buy:550,sell:650}],'MaquisPro',f); writeFileSync('/tmp/maquispro.'+f,Buffer.from(await v.arrayBuffer()));}"
           python -c "import zipfile; [print(f, zipfile.ZipFile('/tmp/maquispro.'+f).testzip()) for f in ['xlsx','docx']]"
+

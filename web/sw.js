@@ -1,5 +1,5 @@
-const VERSION = "maquispro-demo-v3-export-20261121";
-const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./logo-maquispro.svg", "./manifest.webmanifest", "./catalog-export.mjs"];
+const VERSION = "maquispro-demo-v4-catalogue-20261221";
+const FILES = ["./", "./index.html", "./styles.css", "./app.js", "./logo-maquispro.svg", "./manifest.webmanifest", "./catalog-export.mjs", "./shared-catalogue.mjs", "./catalogue.json"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(caches.open(VERSION).then(cache => cache.addAll(FILES)).then(() => self.skipWaiting()));
@@ -32,3 +32,4 @@ self.addEventListener("fetch", (event) => {
     return Response.error();
   }));
 });
+
