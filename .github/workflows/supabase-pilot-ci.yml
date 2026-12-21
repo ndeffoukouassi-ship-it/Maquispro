@@ -10,6 +10,7 @@ on:
       - 'web-supabase/**'
       - 'supabase/**'
       - 'tests/supabase-*.sql'
+      - 'tests/catalogue-admin.test.mjs'
       - 'tests/catalogue-shared-supabase.test.mjs'
       - 'tests/catalog-export-supabase.test.mjs'
       - 'tests/igc-admin-dashboard.test.mjs'
@@ -36,6 +37,7 @@ jobs:
           node --check web-supabase/src/main.js
           node --check web-supabase/src/global-catalogue.js
           node --check web-supabase/src/catalogue-search.mjs
+          node --check web-supabase/src/catalogue-admin.mjs
           node --check web-supabase/src/catalog-export.js
           node --check web-supabase/src/admin-summary.mjs
           node --check web-supabase/src/auth-feedback.mjs
@@ -50,7 +52,7 @@ jobs:
         run: npm run build
         working-directory: web-supabase
       - name: Vérifier exports Excel Word et suivi des abonnements IGC
-        run: node --test tests/catalogue-shared-supabase.test.mjs tests/catalog-export-supabase.test.mjs tests/igc-admin-dashboard.test.mjs tests/auth-feedback.test.mjs tests/label-sale-test.test.mjs tests/label-matching.test.mjs tests/server-code.test.mjs tests/server-code-edge.test.mjs
+        run: node --test tests/catalogue-admin.test.mjs tests/catalogue-shared-supabase.test.mjs tests/catalog-export-supabase.test.mjs tests/igc-admin-dashboard.test.mjs tests/auth-feedback.test.mjs tests/label-sale-test.test.mjs tests/label-matching.test.mjs tests/server-code.test.mjs tests/server-code-edge.test.mjs
 
   postgres:
     runs-on: ubuntu-latest
@@ -105,3 +107,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221122100_catalogue_ci_initial.sql
       - name: Vérifier références publiées, brouillons et refus des imports clients
         run: psql -v ON_ERROR_STOP=1 -f tests/supabase-catalogue-check.sql
+      - name: Installer les prix de référence et la création Administrateur
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221123706_catalogue_prix_administrateur.sql
+      - name: Tester la création Administrateur et l’isolement des prix
+        run: psql -v ON_ERROR_STOP=1 -f tests/supabase-catalogue-admin.sql

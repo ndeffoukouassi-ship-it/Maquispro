@@ -1,4 +1,4 @@
-export const CATALOGUE_FIELDS='id,code_barres,nom,marque,categorie,volume_ml,conditionnement,photo_url,fournisseur,source_url,verification';
+export const CATALOGUE_FIELDS='id,code_barres,nom,marque,categorie,volume_ml,conditionnement,photo_url,fournisseur,source_url,verification,prix_achat_reference,prix_vente_reference';
 export function cleanCatalogueQuery(value){
  return String(value||'').normalize('NFKC').replace(/[%_\\]/g,' ').replace(/\s+/g,' ').trim().slice(0,80);
 }
