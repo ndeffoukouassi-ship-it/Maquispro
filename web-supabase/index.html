@@ -16,18 +16,18 @@
 <div class="notice" id="backendNotice">Pilote en développement : aucun encaissement réel sans validation du serveur et des licences.</div>
 <section id="authPanel" class="panel">
   <h1>Connexion sécurisée</h1>
-  <p>Le serveur se connecte avec son code personnel. Les propriétaires, gérants et administrateurs utilisent leur compte habituel.</p>
+  <p>Choisissez votre accès.</p><form id="ownerAccess" class="form card"><h3>Propriétaire</h3><label>Téléphone ivoirien<input name="tel" type="tel" autocomplete="username" placeholder="+225 07 00 00 00 00" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="gold3d">Ouvrir mes maquis</button></form>
   <form id="serverCodeLoginForm" class="form card">
-    <h3>Connexion serveur par code</h3>
-    <label>Code personnel du serveur<input id="serverLoginCode" name="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
+    <h3>Gérant ou serveur · Code personnel</h3>
+    <label>Code personnel<input id="serverLoginCode" name="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
     <button class="green3d" type="submit">Se connecter avec mon code</button>
-    <p class="hint">Demande ton code personnel au propriétaire. Aucun e-mail nécessaire.</p>
+    <p class="hint">Saisissez le code remis à la création du compte. Aucun e-mail nécessaire.</p>
   </form>
-  <form id="loginForm" class="form">
+  <h3>Direction, commerciaux et anciens comptes</h3><form id="loginForm" class="form">
     <label>Code du maquis — à laisser vide pour IGC<input id="tenantId" name="tenant" autocomplete="off" placeholder="Laisser vide pour Administrateur IGC"></label><p class="hint">Ce code est attribué par IGC lors de la création d’un maquis. Ne saisis pas « MAQUIS-PRO » ni le nom de ton établissement.</p>
     <label>E-mail<input id="email" name="email" type="email" autocomplete="username" required placeholder="prenom@exemple.com"></label>
     <label>Mot de passe<input id="password" name="password" type="password" autocomplete="current-password" required minlength="8"></label>
-    <div class="row"><button class="gold3d" type="submit" id="login">Se connecter</button><button class="secondary3d" id="signup" type="button">Créer mon compte</button></div>
+    <div class="row"><button class="gold3d" type="submit" id="login">Se connecter</button><button class="secondary3d" hidden id="signup" type="button">Créer mon compte</button></div>
     <div class="row"><button class="minor" type="button" id="resendConfirm">Renvoyer le courriel de confirmation</button><button class="minor" type="button" id="forgotPassword">Mot de passe oublié ou à changer</button></div>
   </form>
   <p id="emailHelp" class="auth-email-help" role="status" aria-live="polite">Pour éviter le blocage Supabase, demande un seul e-mail puis utilise le dernier lien reçu.</p>
@@ -69,12 +69,12 @@
     </div>
   </div>
   <div class="metrics">
-    <article><small>Ventes déclarées</small><strong id="metricSales">0</strong></article>
+    <article><small id="salesTitle">Ventes déclarées</small><strong id="metricSales">0</strong></article>
     <article><small>Recettes déclarées</small><strong id="metricRevenue">0 F</strong></article>
-    <article><small>Bénéfice brut estimé</small><strong id="metricMargin">0 F</strong></article>
+    <article><small id="marginTitle">Bénéfice brut estimé</small><strong id="metricMargin">0 F</strong></article>
     <article><small>Stock disponible</small><strong id="metricStock">0</strong></article>
   </div>
-  <nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Rapports</button><button type="button" data-page="equipe" aria-pressed="false">♟ Équipe</button></nav>
+  <nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Vendre / Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Bilan du maquis</button><button type="button" data-page="equipe" aria-pressed="false">♟ Gérant et équipe</button></nav><div class="shortcuts" id="quick"><button class="green3d" data-go="stockForm">Approvisionnement</button><button class="gold3d" data-go="expenseForm">Dépenses</button></div>
   <section id="page-scan" class="page">
     <h2>Scan direct — vente d'une bouteille</h2>
     <p class="hint">Le client paie d'abord ; le serveur dépose l'argent en caisse, puis scanne. Le scan déclare la vente ; ce n'est pas une preuve bancaire.</p>
@@ -156,7 +156,7 @@
       <h3>Gérant de ce maquis</h3>
       <p id="managerCurrent" class="hint">Vérification du gérant en cours...</p>
       <button id="removeManager" type="button" class="secondary3d" hidden>Retirer l'accès du gérant</button>
-      <form id="managerInviteForm" class="form">
+      <button type="button" id="newManager" class="gold3d">Créer un code gérant</button><output id="managerSecret"></output><form hidden id="managerInviteForm" class="form">
         <label>Adresse e-mail du futur gérant<input name="email" type="email" autocomplete="off" placeholder="gerant@exemple.ci" required></label>
         <button class="gold3d" type="submit">Créer son lien d'invitation (48 h)</button>
       </form>
@@ -200,8 +200,29 @@
 <label>Visibilité<select name="statut"><option value="en_attente">Brouillon — Administrateur uniquement</option><option value="publie">Publier pour tous les comptes</option></select></label>
 <div class="catalogue-export-buttons"><button id="globalCatalogueEditorSave" class="green3d" type="submit">Enregistrer la boisson et ses prix</button><button id="globalCatalogueEditorCancel" class="minor" type="button">Annuler</button></div>
 </form>
-<h3>Fiches en attente de validation</h3><button id="globalCatalogueRefresh" type="button" class="secondary3d">Actualiser les propositions</button><div id="globalCataloguePending"></div></section><form id="globalCatalogueAdd" class="card form" hidden><h3>Ajouter à mon stock local</h3><label>Prix d'achat (F CFA)<input name="achat" type="number" min="0" required></label><label>Prix de vente (F CFA)<input name="vente" type="number" min="1" required></label><button class="green3d" type="submit">Ajouter à mon stock</button></form></section><section id="adminPanel" hidden class="panel"><h2>Administration IGC</h2><nav class="actions" aria-label="Navigation de l’administration IGC"><button id="adminCatalogueButton" type="button" data-page="catalogue" aria-pressed="false">▦ Gérer le catalogue des boissons</button></nav><p>Réservé aux comptes administrateurs IGC validés dans Supabase. Les montants ci-dessous sont des <strong>tarifs prévus</strong>, pas des paiements reçus.</p>
-  <div class="admin-pricing">
+<h3>Fiches en attente de validation</h3><button id="globalCatalogueRefresh" type="button" class="secondary3d">Actualiser les propositions</button><div id="globalCataloguePending"></div></section><form id="globalCatalogueAdd" class="card form" hidden><h3>Ajouter à mon stock local</h3><label>Prix d'achat (F CFA)<input name="achat" type="number" min="0" required></label><label>Prix de vente (F CFA)<input name="vente" type="number" min="1" required></label><button class="green3d" type="submit">Ajouter à mon stock</button></form></section>
+<section id="terrain" class="panel" hidden>
+<h2>Enregistrer un maquis</h2><p>Nouveau propriétaire et gérant · Validation par la direction</p>
+<form id="dossier" class="form">
+<label>Nom du maquis<input name="maquis" maxlength="80" required></label>
+<label>Localité<input name="ville" maxlength="80" required></label>
+<label>Nom du propriétaire<input name="nom" maxlength="80" required></label>
+<label>Prénom<input name="prenom" maxlength="80" required></label>
+<label>Téléphone<input type="tel" name="tel" required></label>
+<label>Mot de passe à saisir par le propriétaire<input type="password" name="password" autocomplete="new-password" minlength="8" required></label>
+<button class="green3d">Créer les deux comptes</button></form>
+<output id="terrainResult"></output></section>
+<section id="adminPanel" hidden class="panel"><h2 id="directionTitle">Administration IGC</h2>
+<div class="metrics"><article>Commerciaux actifs<strong id="effectif">—</strong></article><article>Règlements validés<strong id="nombre">—</strong></article><article>Total enregistré<strong id="total">—</strong></article></div>
+<div class="shortcuts">
+<button class="green3d" data-go="staff">Créer un commercial</button>
+<button class="green3d" data-go="terrain">Enregistrer un maquis</button>
+<button class="gold3d" data-go="adminOverviewTitle">Validation des maquis</button>
+<button class="gold3d" data-go="finances">Suivi financier</button></div><nav class="actions" aria-label="Navigation de l’administration IGC"><button id="adminCatalogueButton" type="button" data-page="catalogue" aria-pressed="false">Enregistrement des boissons et des prix · Gérer le catalogue des boissons</button></nav><p>Les tarifs ci-dessous sont indicatifs. Seuls les règlements vérifiés figurent dans le suivi financier.</p>
+  <form class="card form" id="staff"><h3>Inviter un collaborateur</h3>
+<label>Fonction<select name="action"><option value="commercial">Commercial</option><option value="superviseur_national">Superviseur national · accès administrateur</option></select></label>
+<label>Nom et prénom<input name="nom" maxlength="80" required></label><label>E-mail professionnel<input type="email" name="email" maxlength="80" required></label><button class="green3d">Envoyer l’invitation</button><output id="staffResult"></output></form>
+<div class="admin-pricing">
     <span>Installation unique <b>10 000 F CFA</b></span>
     <span>Abonnement mensuel <b>5 000 F CFA</b></span>
     <span>Abonnement annuel <b>100 000 F CFA</b></span>
@@ -246,9 +267,11 @@
     <label>Nom du maquis<input name="nom" required></label><label>E-mail du propriétaire<input type="email" name="ownerEmail" required></label>
     <label>Téléphone<input name="telephone" required></label><label>Ville<input name="ville" required></label>
     <button class="green3d">Créer (en attente d'activation)</button></form>
-  <form id="activateForm" class="form card"><h3>Activer une licence</h3>
+  <section class="card" id="finances"><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
+<form id="activateForm" class="form card"><h3>Activer une licence</h3>
     <label>ID du maquis<input name="maquisId" required></label><label>Abonnement<select name="dureeMois"><option value="1">Mensuel — 5 000 F CFA</option><option value="12">Annuel — 100 000 F CFA</option></select></label><p class="hint">Installation : 10 000 F CFA une fois. Activation après vérification du paiement par IGC.</p>
-    <button class="gold3d">Activer le maquis</button>
+    <label>Référence unique du règlement<input name="reference" minlength="3" maxlength="100" required></label><label><input type="checkbox" name="installation"> Installation payée (+10 000 F CFA)</label>
+<button class="gold3d">Valider le règlement et activer le maquis</button>
   </form>
 </section>
 </main>

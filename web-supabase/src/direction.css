@@ -1,0 +1,14 @@
+.shortcuts:not([hidden]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 24px}
+.shortcuts button{min-height:60px;overflow-wrap:anywhere}
+#adminPanel .actions{grid-template-columns:1fr}
+#adminPanel .metrics{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}
+#appPanel .metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+#appPanel .hero,#directionTitle{background:linear-gradient(120deg,#004437,#007158);color:white;border-bottom:4px solid #efbb48;padding:20px;border-radius:18px}
+#appPanel .hero :is(h1,p,small){color:white}
+#appPanel .hero .eyebrow{color:#ffe49c}
+#authPanel,#terrain{max-width:610px;margin:20px auto}
+#authPanel .card,#terrain,#staff{border-top:4px solid #078161}
+output:not(:empty){display:block;padding:14px;border-radius:12px;background:#fff2cd;color:#513d03;font-weight:700;overflow-wrap:anywhere}
+#ledger p{border-bottom:1px solid #c5dce4;padding:10px;overflow-wrap:anywhere}
+#activateForm input[type=checkbox]{width:22px;vertical-align:middle}
+[data-go],#staff,#finances,#terrain,#adminOverviewTitle{scroll-margin-top:85px}

@@ -8,6 +8,7 @@ import { matchLabelText } from './label-matching.mjs';
 import { recognizeLabelImage } from './label-ocr.mjs';
 import { credentialsFromCode } from './server-code.mjs';
 import './style.css';
+import './direction.css';
 
 const $=s=>document.querySelector(s);
 const $$=s=>Array.from(document.querySelectorAll(s));
@@ -20,7 +21,7 @@ const key=import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY||'';
 const configured=/^https:\/\/[a-z0-9-]+\.supabase\.co\/?$/.test(url)&&key.length>20;
 const backendReady=import.meta.env.VITE_MAQUISPRO_BACKEND_READY==='true';
 const salesReady=import.meta.env.VITE_MAQUISPRO_SALES_ENABLED==='true';
-const recoveryLink=typeof window!=='undefined' && new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type')==='recovery';
+const recoveryLink=typeof window!=='undefined' && ['invite','recovery'].includes(new URLSearchParams(window.location.hash.replace(/^#/, '')).get('type'));
 const managerInviteParam=typeof window!=='undefined'
   ?new URLSearchParams(window.location.search).get('invitation'):null;
 const validInviteToken=/^[0-9a-f]{64}$/;
@@ -131,6 +132,10 @@ async function rpc(name,args={}){
   return data;
 }
 function resetUI(){
+  $('#terrain').hidden=true;
+  for(const id of ['terrainResult','managerSecret','staffResult','ledger','effectif','nombre','total'])$('#'+id).textContent='';
+  $('#dossier').reset();$('#staff').reset();$('#activateForm').reset();
+
   $('#page-catalogue').hidden=true;
   $('#globalCatalogueEditor').hidden=true;
   state.generation++;
@@ -148,7 +153,7 @@ function resetUI(){
 }
 function showPasswordChange(){
   // N'afficher le formulaire de modification qu'avec une session authentifiée.
-  state.recoveryMode=true;
+  $('#terrain').hidden=true;state.recoveryMode=true;
   $('#authPanel').hidden=true;
   $('#appPanel').hidden=true;
   $('#adminPanel').hidden=true;
@@ -265,6 +270,7 @@ async function loadAdminClients(){
     state.adminTruncated=(data||[]).length>500;
     state.adminClients=(data||[]).slice(0,500);
     renderAdminClients();
+    await direction();
   }catch(e){
     status('Liste des clients inaccessible : '+errorText(e),true);
   }finally{
@@ -290,9 +296,11 @@ function render(){
     ?'Statut : '+state.maquis.statut+' · '+(state.maquis.ville||'')+
        (state.maquis.expire_le?' · expire le '+new Date(state.maquis.expire_le).toLocaleDateString('fr-FR'):'')
     :'Licence en attente';
-  $('#metricSales').textContent=s.nombreVentes??0;
+  $('#salesTitle').textContent=state.role==='serveur'?'Ventes déclarées':'Ruptures de stock';
+  $('#metricSales').textContent=state.role==='serveur'?(s.nombreVentes??0):p.filter(x=>Number(x.stock)===0).length;
+  $('#marginTitle').textContent=state.role==='gerant'?'Dépenses':'Bénéfice brut estimé';
   $('#metricRevenue').textContent=money(s.recettes);
-  $('#metricMargin').textContent=state.role==='serveur'?'—':money(s.beneficeBrut);
+  $('#metricMargin').textContent=state.role==='serveur'?'—':money(state.role==='gerant'?s.depenses:s.beneficeBrut);
   $('#metricStock').textContent=s.stock??p.reduce((a,x)=>a+(Number(x.stock)||0),0);
   $('#cashToday').textContent=money(s.caisse);
   $('#cashNote').textContent='Paiements mobiles non vérifiés : '+money(s.mobileNonVerifie)+'. Pas de confirmation Wave/Orange/MTN automatique.';
@@ -381,11 +389,12 @@ function openMyMaquis(){
   if(!state.user)return status('Connecte-toi pour afficher tes maquis.',true);
   resetUI();
   renderMyMaquis();
+  $('#terrain').hidden=!state.admin;if(state.admin)void loadAdminClients();
   $('#authPanel').hidden=true;
   $('#adminPanel').hidden=!state.admin;
   $('#invitationPanel').hidden=true;
   $('#logout').hidden=false;
-  $('#changePassword').hidden=false;
+  $('#changePassword').hidden=!!(state.user.app_metadata?.mp_code_manager||state.user.app_metadata?.mp_code_server);
   status('Choisis le maquis que tu souhaites gérer ou consulter.');
 }
 function showManagerInvitation(){
@@ -405,9 +414,9 @@ async function loadCurrentManager(){
   if(!state.tenant||state.role!=='proprietaire')return;
   const manager=Array.isArray(current)?current[0]:null;
   $('#managerCurrent').textContent=manager
-    ?'Gérant actuel : '+manager.email+' (un seul gérant autorisé)'
+    ?'Gérant actuel : '+(manager.email?.endsWith('@serveurs.maquispro.example')?'Code personnel':manager.email)+' (un seul gérant autorisé)'
     :'Aucun gérant actif pour ce maquis.';
-  $('#managerInviteForm').hidden=!!manager;
+  $('#managerInviteForm').hidden=true;$('#newManager').hidden=!!manager;
   $('#removeManager').hidden=!manager;
 }
 
@@ -420,6 +429,7 @@ async function enterTenant(maquisId){
   if(!data?.actif)throw Error('Ce compte n’est pas autorisé dans ce maquis.');
   resetUI();
   state.role=data.role;state.tenant=maquisId;
+  $('#terrain').hidden=!state.admin;if(state.admin)void loadAdminClients();
   $('#appPanel').hidden=false;
   $('#myMaquisPanel').hidden=true;
   $('#invitationPanel').hidden=true;
@@ -437,6 +447,8 @@ async function enterTenant(maquisId){
   $('#managerInviteOutput').hidden=true;
   if(state.role==='proprietaire'){await loadCurrentManager();void loadServerCodes();}
   $$('.actions button').forEach(b=>b.hidden=server&&!['scan','stock'].includes(b.dataset.page));
+  $('#quick').hidden=server;
+  $('[data-page="equipe"]').hidden=state.role!=='proprietaire';
   await refresh();
   showPage('scan');
   // Realtime réservé aux documents autorisés par RLS. Rafraîchissement de secours.
@@ -449,9 +461,9 @@ async function enterTenant(maquisId){
   status('Compte connecté. Ventes, stocks et caisse du maquis chargés.');
 }
 async function enterAfterAuth(user){
-  resetUI();state.user=user;
+  resetUI();state.user=user;$('#loginForm').elements.password.value='';
   $('#logout').hidden=false;
-  $('#changePassword').hidden=user.app_metadata?.mp_code_server===true;
+  $('#changePassword').hidden=user.app_metadata?.mp_code_server===true||user.app_metadata?.mp_code_manager===true;
   $('#passwordRecoveryPanel').hidden=true;
   state.recoveryMode=false;
   state.admin=await rpc('mp_est_admin_igc')===true;
@@ -460,6 +472,10 @@ async function enterAfterAuth(user){
   if(state.admin){
     await loadAdminClients();
     await loadPreinscriptions();
+    $('#terrain').hidden=false;
+  }else{
+    const {data}=await client.from('mp_commerciaux').select('user_id').eq('user_id',user.id).eq('actif',true).maybeSingle();
+    if(data){$('#authPanel').hidden=true;$('#terrain').hidden=false;status('Espace commercial');return;}
   }
   await loadMyMaquis();
   if(state.invitationToken){
@@ -608,7 +624,80 @@ async function loadServerCodes(){
     list.innerHTML=servers.length?servers.map(x=>'<div class="row"><span>'+esc(x.nom)+'</span><button type="button" class="minor" data-revoke-server="'+esc(x.id)+'">Retirer l’accès</button></div>').join(''):'Aucun serveur actif.';
   }catch(error){if(generation===state.generation)list.textContent=errorText(error);}
 }
+async function direction(){
+  const gen=state.generation;
+  const info=await rpc('mp_direction');
+  const {data,error}=await client.from('mp_reglements').select('reference,montant,valide_le,maquis_id,mp_maquis(nom)').order('valide_le',{ascending:false}).limit(20);
+  if(gen!==state.generation||!state.admin)return;
+  if(error)throw error;
+  $('#directionTitle').textContent=info.fonction==='superviseur_national'?'Superviseur national':'Administration IGC';
+  $('#effectif').textContent=info.effectif;
+  $('#nombre').textContent=info.nombre;
+  $('#total').textContent=money(info.total);
+  $('#ledger').replaceChildren(...data.map(r=>{
+    const row=document.createElement('p');
+    row.textContent=[new Date(r.valide_le).toLocaleDateString('fr-FR'),r.mp_maquis?.nom||r.maquis_id,r.reference,money(r.montant)].join(' · ');
+    return row;
+  }));
+  if(!data.length)$('#ledger').textContent='Aucun règlement enregistré.';
+}
+function phone(value){
+  const n=value.replace(/[ +.-]/g,'').replace(/^225(?=\d{10}$)/,'');
+  if(!/^\d{10}$/.test(n))throw Error('Saisissez les 10 chiffres du numéro ivoirien.');
+  return '225'+n;
+}
+async function equipe(body){
+  const {data,error}=await client.functions.invoke('maquis-equipe',{body});
+  if(error){
+    let message;
+    try{message=(await error.context.json()).error;}catch{}
+    throw Error(message||'Service indisponible.');
+  }
+  return data;
+}
 function bind(){
+  for(const b of $$('[data-go]'))b.onclick=()=>{
+    const target=document.getElementById(b.dataset.go);
+    const page=target.closest('.page');
+    if(page)showPage(page.id.slice(5));
+    if(b.dataset.go==='adminOverviewTitle'){$('#adminFilter').value='en_attente';$('#adminSearch').value='';renderAdminClients();}
+    target.scrollIntoView({block:'center',behavior:'smooth'});
+  };
+  $('#ownerAccess').onsubmit=async e=>{
+    e.preventDefault();
+    const f=e.currentTarget;
+    try{
+      const email='p.'+phone(f.elements.tel.value)+'@proprietaires.maquispro.example';
+      const {data,error}=await client.auth.signInWithPassword({email,password:f.elements.password.value});
+      if(error)throw Error('Téléphone ou mot de passe incorrect.');
+      f.reset();sessionStorage.removeItem('mp_tenant');$('#tenantId').value='';
+      await enterAfterAuth(data.user);
+    }catch(e){status(errorText(e),true);}
+  };
+  for(const id of ['staff','dossier','newManager']){
+    const el=$('#'+id),manager=id==='newManager';
+    el[manager?'onclick':'onsubmit']=async e=>{
+      e.preventDefault();
+      const gen=state.generation,button=manager?el:el.querySelector('button');
+      const out=$(manager?'#managerSecret':id==='staff'?'#staffResult':'#terrainResult');
+      if(button.disabled)return;
+      button.disabled=true;
+      try{
+        const body=manager?{action:'gerant',maquis:state.tenant}:Object.fromEntries(new FormData(el));
+        if(id==='dossier'){body.tel=phone(body.tel);body.action='dossier';}
+        if(body.action==='superviseur_national'&&!confirm('Donner tous les droits administrateur à '+body.email+' ?'))return;
+        out.textContent='Création en cours…';
+        const result=await equipe(body);
+        if(gen!==state.generation)return;
+        if(!manager)el.reset();
+        out.textContent=result.code?'Code gérant à transmettre en privé (affiché une seule fois) · '+result.code:'Invitation envoyée par e-mail.';
+        if(manager)await loadCurrentManager();
+        if(state.admin)await loadAdminClients();
+      }catch(err){if(gen===state.generation)out.textContent=errorText(err);}
+      finally{button.disabled=false;}
+    };
+  }
+
   $('#serverCodeLoginForm').onsubmit=async e=>{
     e.preventDefault();
     if(!configured||!backendReady)return status('Service indisponible.',true);
@@ -616,10 +705,10 @@ function bind(){
     try{
       const credentials=await credentialsFromCode(form.elements.code.value);
       const {data,error}=await client.auth.signInWithPassword(credentials);
-      if(error||!data.user||data.user.app_metadata?.mp_code_server!==true)throw Error('Code serveur invalide ou désactivé.');
+      if(error||!data.user||(data.user.app_metadata?.mp_code_server!==true&&data.user.app_metadata?.mp_code_manager!==true))throw Error('Code personnel invalide ou désactivé.');
       sessionStorage.removeItem('mp_tenant');$('#tenantId').value='';
       await enterAfterAuth(data.user);
-      if(!state.myMaquis.some(m=>m.role==='serveur')){
+      if(!state.myMaquis.some(m=>['serveur','gerant'].includes(m.role))){
         await client.auth.signOut();throw Error('Ce code ne donne plus accès au maquis.');
       }
       form.reset();
@@ -685,7 +774,7 @@ function bind(){
     if(state.role!=='proprietaire'||!state.tenant)return;
     if(!window.confirm('Retirer immédiatement l’accès de ce gérant au maquis ?'))return;
     try{
-      await rpc('mp_retirer_gerant',{p_maquis:state.tenant});
+      await rpc('mp_retirer_gerant',{p_maquis:state.tenant});$('#managerSecret').textContent='';
       state.managerLink='';
       $('#managerInviteOutput').hidden=true;
       await loadCurrentManager();
@@ -1020,8 +1109,9 @@ function bind(){
   });
   $('#activateForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget,data=new FormData(f);
-    if(!window.confirm('IGC confirme avoir vérifié le paiement ? Cette action active l’abonnement.'))return;
-    void submitRpc(f,'mp_activer_maquis',()=>({
+    const amount=(data.get('dureeMois')==='12'?100000:5000)+(data.has('installation')?10000:0);
+    if(!window.confirm('Confirmer le règlement vérifié de '+money(amount)+' et activer cette licence ?'))return;
+    void submitRpc(f,'mp_valider_reglement',()=>({p_reference:data.get('reference'),p_installation:data.has('installation'),
       p_maquis:data.get('maquisId'),p_duree_mois:Number(data.get('dureeMois'))
     }),result=>'Licence activée. Expiration : '+new Date(result.expire_le).toLocaleDateString('fr-FR'));
   };
@@ -1082,7 +1172,7 @@ async function init(){
     }else if(state.invitationToken){
       showManagerInvitation();
       status('Invitation reçue. Saisis ton e-mail et demande un code de connexion sans mot de passe.');
-    }else status('Projet Supabase connecté. Crée ton compte IGC ou connecte-toi.');
+    }else status('Projet Supabase connecté. Connecte-toi avec ton accès personnel.');
   }catch(e){status(errorText(e),true);}
 }
 void init().then(showAuthLinkError);
