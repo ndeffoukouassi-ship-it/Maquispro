@@ -289,7 +289,10 @@ function render(){
     (['proprietaire','gerant'].includes(state.role)?'<button type="button" class="secondary3d" data-edit-drink="'+esc(x.id)+'">Modifier</button>':'—')+
     '</td></tr>').join('')
     :'<tr><td colspan="6">Aucune boisson enregistrée pour cet établissement.</td></tr>';
+  const previousDrink=$('#stockSelect').value;
   $('#stockSelect').innerHTML=p.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nom)+'</option>').join('');
+  if(p.some(x=>x.id===previousDrink))$('#stockSelect').value=previousDrink;
+  syncManagerCost();
   const labelSelection=$('#labelSaleDrink').value;
   $('#labelSaleDrink').innerHTML='<option value="">Choisir la boisson photographiée</option>'+p.map(x=>'<option value="'+esc(x.id)+'">'+esc(x.nom)+' — '+money(x.prix_vente)+'</option>').join('');
   if(p.some(x=>x.id===labelSelection))$('#labelSaleDrink').value=labelSelection;
@@ -411,6 +414,14 @@ async function enterTenant(maquisId){
   $('#connection').textContent='Connecté à Supabase';
   const server=state.role==='serveur';
   $('#stockManager').hidden=server;
+  $('#editDrinkForm').hidden=true;
+  $('#addDrinkForm').hidden=state.role!=='proprietaire';
+  $('#globalCatalogueAdd').hidden=true;
+  const locked=state.role!=='proprietaire';
+  for(const key of ['prixAchat','prixVente'])$('#editDrinkForm').elements[key].readOnly=locked;
+  const cost=$('#stockForm').elements.coutUnitaire;
+  cost.readOnly=locked;cost.value='';
+  $('#priceRule').hidden=state.role!=='gerant';
   $('#catalogueExportPanel').hidden=server;
   $('#inventoryForm').hidden=server;
   $('#expenseManager').hidden=server;
@@ -631,6 +642,11 @@ function closeDirection(){
   $('#page-catalogue').hidden=true;
   for(const b of $$('[data-section]'))b.setAttribute('aria-pressed','false');
 }
+function syncManagerCost(){
+  if(state.role!=='gerant')return;
+  const drink=state.products.find(x=>x.id===$('#stockSelect').value);
+  $('#stockForm').elements.coutUnitaire.value=drink?.prix_achat??'';
+}
 function bind(){
   for(const button of $$('[data-access]'))button.onclick=()=>{
     for(const b of $$('[data-access]')){
@@ -672,6 +688,11 @@ function bind(){
     if(page)showPage(page.id.slice(5));
     target.scrollIntoView({block:'center',behavior:'smooth'});
   };
+  const note=document.createElement('p');
+  note.id='priceRule';note.hidden=true;note.className='hint';
+  note.textContent='Seul le propriétaire fixe les prix. Les entrées en stock utilisent le prix d’achat enregistré.';
+  $('#stockManager').before(note);
+  $('#stockSelect').addEventListener('change',syncManagerCost);
   $('#ownerAccess').onsubmit=async e=>{
     e.preventDefault();
     const f=e.currentTarget;
@@ -991,6 +1012,7 @@ function bind(){
   $('#stopCamera').onclick=()=>void stopCamera();
   $('#addDrinkForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget;
+    if(state.role!=='proprietaire')return status('Prix réservés au propriétaire.',true);
     void submitRpc(f,'mp_ajouter_boisson',()=>({
       p_maquis:state.tenant,p_nom:f.elements.nom.value.trim(),
       p_achat:Number(f.elements.prixAchat.value),p_vente:Number(f.elements.prixVente.value),
@@ -1027,6 +1049,7 @@ function bind(){
   };
   $('#stockForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget;
+    syncManagerCost();
     void submitRpc(f,'mp_approvisionner',()=>({
       p_maquis:state.tenant,p_boisson:f.elements.boissonId.value,
       p_quantite:Number(f.elements.quantite.value),p_cout_unitaire:Number(f.elements.coutUnitaire.value)
