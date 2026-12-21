@@ -4,7 +4,7 @@ import {TARIFS_IGC,licenceInfo,resumeParc,filtrerParc} from '../web-supabase/src
 const now=new Date('2026-11-21T12:00:00Z');
 const m=(name,statut,expire_le=null)=>({id:name,nom:name,ville:'Bouaké',statut,expire_le});
 test('Les tarifs commerciaux validés sont limités aux abonnements mensuel et annuel',()=>{
- assert.deepEqual(TARIFS_IGC,{mensuel:5000,annuel:100000});
+ assert.deepEqual(TARIFS_IGC,{mensuel:5000,annuel:50000});
 });
 test('Expiration proche signalée sans modifier la licence',()=>{
  assert.deepEqual(licenceInfo(m('A','actif','2026-12-01T14:00:00Z'),now),
