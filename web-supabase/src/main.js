@@ -131,6 +131,7 @@ async function rpc(name,args={}){
   return data;
 }
 function resetUI(){
+  $('#page-catalogue').hidden=true;
   state.generation++;
   if(state.refreshTimer){clearInterval(state.refreshTimer);state.refreshTimer=null;}
   if(state.channel&&client){client.removeChannel(state.channel);state.channel=null;}
@@ -1084,3 +1085,4 @@ async function init(){
   }catch(e){status(errorText(e),true);}
 }
 void init().then(showAuthLinkError);
+
