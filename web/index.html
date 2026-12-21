@@ -104,11 +104,22 @@
 
       <section class="panel" id="view-stock" aria-labelledby="tStock" hidden>
         <div class="panel-head"><h2 id="tStock">Stock par boisson</h2><span class="tag">Prix en FCFA</span></div>
+        <section class="surface form" aria-labelledby="centralTitle">
+          <h3 id="centralTitle">Catalogue commun des boissons</h3>
+          <p>Choisissez une référence puis renseignez les prix et la quantité de votre maquis. Les références incomplètes restent à vérifier.</p>
+          <label>Rechercher une marque ou un format <input id="catalogueSearch" type="search" placeholder="Bock, Ivoire, vin…"></label>
+          <label>Fournisseur <select id="catalogueSupplier"><option value="">Tous</option><option>SOLIBRA</option><option>Brassivoire</option><option>À confirmer</option></select></label>
+          <p id="catalogueStatus" role="status">Chargement du catalogue…</p>
+          <div id="centralCatalogue"></div>
+          <p>Une référence manque ? Utilisez le formulaire ci-dessous pour l’ajouter à ce maquis. Les ajouts locaux ne sont pas synchronisés entre appareils.</p>
+        </section>
         <div id="stockTable" class="table-scroll"></div>
         <section class="catalogue-export" aria-label="Exporter le catalogue des boissons"><div class="catalogue-export-intro"><h3>Exporter le catalogue des boissons</h3><p>Le nom des boissons, le prix d'achat et le prix de vente de ce maquis, en F CFA.</p></div><div class="catalogue-export-buttons"><button type="button" class="button-3d" id="exportExcel">Exporter Excel (.xlsx)</button><button type="button" class="button-3d" id="exportWord">Exporter Word (.docx)</button></div></section>
         <div class="panel-grid">
           <form class="surface form" id="newProduct">
             <h3>Ajouter une boisson de test</h3>
+            <input name="catalogueId" type="hidden">
+            <p id="selectedCatalogue" role="status"></p>
             <label>Nom <input name="name" required maxlength="80" placeholder="Nom et format"></label>
             <label>Code-barres vérifié <input name="barcode" inputmode="numeric" placeholder="Facultatif"></label>
             <div class="two"><label>Prix d'achat <input name="buy" type="number" min="0" step="1" required></label><label>Prix de vente <input name="sell" type="number" min="1" step="1" required></label></div>

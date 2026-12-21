@@ -32,3 +32,16 @@ La cible est décrite dans [docs/STRUCTURE_MULTI_MAQUIS.md](docs/STRUCTURE_MULTI
 
 ## Mise à jour visuelle — champagne photoréaliste
 La bouteille précédemment dessinée a été remplacée dans les écrans d'accueil et de configuration du maquis par une **image photoréaliste sans marque** enregistrée sous `assets/images/champagne_maquispro.jpg`. L'image est embarquée dans l'APK et fonctionne hors connexion. Le fond reste bleu clair, avec des accents verts et dorés. Cette modification visuelle ne change pas la synchronisation Firebase (toujours non connectée dans la démonstration).
+
+
+## Catalogue commun des boissons — 21/12/2026
+
+Dans la version web, ouvrir **Stock → Catalogue commun des boissons**. La recherche porte sur la marque, la catégorie, le format et le fournisseur. Choisir une référence préremplit le formulaire d'ajout ; renseigner les prix et la quantité du maquis puis valider. La consultation et la sélection ne changent aucun stock. Une référence déjà liée au stock doit être réapprovisionnée plutôt qu'ajoutée une deuxième fois.
+
+Le fichier `web/catalogue.json` reprend la base préparée : 37 fiches avec contenance et 33 références à compléter. Quatre liens de photos officielles sont renseignés ; les photos distantes nécessitent une connexion et leur absence ne bloque pas la sélection. Les codes-barres restent vides jusqu'à vérification physique. Les références candidates restent consultables mais non sélectionnables. Pour les formats dont l'emballage n'est pas confirmé, vérifier la bouteille ou la canette avant ajout.
+
+Le catalogue est livré avec le site et conservé dans son cache hors connexion. Pour l'enrichir, modifier les fiches dans `web/catalogue.json` en conservant leurs identifiants puis republier le site. Ne pas réutiliser un identifiant pour une autre contenance ou un autre emballage. Après ajout local d'un produit, les prix et quantités restent dans les données du navigateur. Aucun prix, stock ou historique existant n'est remplacé au chargement du catalogue.
+
+Cette intégration concerne la version web. Elle ne crée pas de comptes Administrateur/Superviseur et ne synchronise pas les ajouts entre appareils : l'administration centrale en ligne nécessite encore un backend authentifié. Elle n'ajoute pas non plus de reconnaissance visuelle des étiquettes. Les vins importés recensés ne disposent pas encore d'une confirmation du type de bouchage.
+
+Validation : `node --check web/app.js`, `node --check web/shared-catalogue.mjs`, `node --test tests/catalog-export.test.mjs tests/shared-catalogue.test.mjs`.

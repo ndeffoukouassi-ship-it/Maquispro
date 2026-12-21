@@ -15,6 +15,7 @@ function seed(){return {profile:{name:"",manager:"",city:"",configuredAt:null},
  sales:[],movements:[],expenses:[],inventories:[],lastCashCount:null};}
 let state;
 try{const saved=localStorage.getItem(KEY);state=saved?JSON.parse(saved):seed();if(!Array.isArray(state.products)||!Array.isArray(state.sales)||!Array.isArray(state.movements)||!Array.isArray(state.inventories))throw Error("données invalides");}catch{state=seed();}
+let sharedCatalogue=null;
 let cameraStream=null, cameraTimer=null, cameraBusy=false, toastTimer=null;
 function store(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{toast("Données non sauvegardées: stockage indisponible.",true);}}
 function toast(t,bad=false){const a=$("#toast");a.textContent=t;a.style.background=bad?"#a52b2b":"#064431";a.classList.add("visible");clearTimeout(toastTimer);toastTimer=setTimeout(()=>a.classList.remove("visible"),3600);}
@@ -157,10 +158,15 @@ $("#saveInventory").onclick=()=>{
 };
 $("#newProduct").onsubmit=e=>{
  e.preventDefault();const d=new FormData(e.target);
+ const catalogueId=String(d.get("catalogueId")||"").trim();
  const name=String(d.get("name")||"").trim(),barcode=String(d.get("barcode")||"").trim(),buy=num(d.get("buy")),sell=num(d.get("sell")),qty=num(d.get("qty"));
  if(!name||!ok(buy)||!(sell>0&&ok(sell))||!ok(qty)){toast("Saisie invalide.",true);return;}
  if(barcode&&state.products.some(p=>p.barcode===barcode)){toast("Code-barres déjà enregistré.",true);return;}
- state.products.push({id:uid(),name,barcode,buy,sell,stock:qty});store();e.target.reset();render();toast("Boisson ajoutée au catalogue de test.");
+ if(catalogueId){
+  try{sharedCatalogue.validateSelection(catalogueId,state.products);}catch(error){toast(error.message,true);return;}
+ }
+ state.products.push({id:uid(),name,barcode,buy,sell,stock:qty,...(catalogueId?{catalogueId}:{})});
+ $("#selectedCatalogue").textContent="";store();e.target.reset();render();toast("Boisson ajoutée au catalogue de test.");
 };
 $("#restockForm").onsubmit=e=>{
  e.preventDefault();const d=new FormData(e.target),p=state.products.find(p=>p.id===d.get("productId")),qty=num(d.get("quantity")),cost=num(d.get("cost"));
@@ -223,3 +229,27 @@ if ("serviceWorker" in navigator) {
     });
   });
 }
+
+
+import("./shared-catalogue.mjs").then(async module=>{
+ const response=await fetch("./catalogue.json");
+ if(!response.ok)throw Error("Catalogue indisponible");
+ const data=await response.json();
+ sharedCatalogue=module.mountCatalogue(data,{
+  getProducts:()=>state.products,
+  select:product=>{
+   const form=$("#newProduct");
+   form.reset();
+   form.elements.catalogueId.value=product.id;
+   form.elements.name.value=module.productLabel(product);
+   $("#selectedCatalogue").textContent="Référence sélectionnée : "+module.productLabel(product)+". Vérifiez le format, puis indiquez vos prix.";
+   form.scrollIntoView({behavior:"smooth",block:"start"});
+   form.elements.buy.focus();
+  }
+ });
+}).catch(()=>{$("#catalogueStatus").textContent="Catalogue indisponible. Rechargez la page ; l’ajout manuel reste disponible.";});
+// Modifier le nom transforme la sélection en référence manuelle.
+$("#newProduct").elements.name.addEventListener("input",()=>{
+ $("#newProduct").elements.catalogueId.value="";
+ $("#selectedCatalogue").textContent="";
+});
