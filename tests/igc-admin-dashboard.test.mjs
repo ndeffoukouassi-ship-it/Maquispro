@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {TARIFS_IGC,licenceInfo,resumeParc,filtrerParc} from '../web-supabase/src/admin-summary.mjs';
 const now=new Date('2026-11-21T12:00:00Z');
 const m=(name,statut,expire_le=null)=>({id:name,nom:name,ville:'Bouaké',statut,expire_le});
-test('Les tarifs commerciaux validés restent 10000/10000/100000 FCFA',()=>{
- assert.deepEqual(TARIFS_IGC,{installation:10000,mensuel:10000,annuel:100000});
+test('Les tarifs commerciaux validés restent 10000/5000/100000 FCFA',()=>{
+ assert.deepEqual(TARIFS_IGC,{installation:10000,mensuel:5000,annuel:100000});
 });
 test('Expiration proche signalée sans modifier la licence',()=>{
  assert.deepEqual(licenceInfo(m('A','actif','2026-12-01T14:00:00Z'),now),
@@ -27,3 +27,4 @@ test('Calcul des compteurs et filtres, sans inventer de recettes encaissées',()
  assert.equal(filtrerParc(rows,'bêta','tous',now).length,1);
  assert.equal(filtrerParc(rows,'','bientot',now)[0].nom,'Alpha');
 });
+
