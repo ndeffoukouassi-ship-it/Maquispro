@@ -132,6 +132,7 @@ async function rpc(name,args={}){
 }
 function resetUI(){
   $('#page-catalogue').hidden=true;
+  $('#globalCatalogueEditor').hidden=true;
   state.generation++;
   if(state.refreshTimer){clearInterval(state.refreshTimer);state.refreshTimer=null;}
   if(state.channel&&client){client.removeChannel(state.channel);state.channel=null;}

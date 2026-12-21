@@ -19,3 +19,5 @@ create unique index mp_boissons_maquis_catalogue_unique on public.mp_boissons(ma
 create function public.mp_ajouter_boisson_catalogue(p_maquis uuid,p_catalogue_produit uuid,p_achat integer,p_vente integer) returns uuid language plpgsql as $$ begin raise exception 'Fixture préexistante';end $$;
 revoke all on function public.mp_ajouter_boisson_catalogue(uuid,uuid,integer,integer) from public,anon;
 grant execute on function public.mp_ajouter_boisson_catalogue(uuid,uuid,integer,integer) to authenticated;
+create policy mp_catalogue_admin_modifier on public.mp_catalogue_produits for update to authenticated using(public.mp_est_admin_igc()) with check(public.mp_est_admin_igc());
+create policy mp_catalogue_admin_supprimer on public.mp_catalogue_produits for delete to authenticated using(public.mp_est_admin_igc());
