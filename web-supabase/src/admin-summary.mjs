@@ -1,6 +1,6 @@
 // Fonctions pures du tableau de bord commercial IGC.
 // Les chiffres affichés sont des montants de tarifs, jamais des paiements confirmés.
-export const TARIFS_IGC=Object.freeze({installation:10000,mensuel:5000,annuel:100000});
+export const TARIFS_IGC=Object.freeze({mensuel:5000,annuel:100000});
 const DAY=86400000;
 export function licenceInfo(maquis,now=new Date()){
   const status=String(maquis?.statut||'en_attente');

@@ -10,5 +10,12 @@
 #authPanel .card,#terrain,#staff{border-top:4px solid #078161}
 output:not(:empty){display:block;padding:14px;border-radius:12px;background:#fff2cd;color:#513d03;font-weight:700;overflow-wrap:anywhere}
 #ledger p{border-bottom:1px solid #c5dce4;padding:10px;overflow-wrap:anywhere}
-#activateForm input[type=checkbox]{width:22px;vertical-align:middle}
 [data-go],#staff,#finances,#terrain,#adminOverviewTitle{scroll-margin-top:85px}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0 26px}
+.tiles button{background:linear-gradient(155deg,#08795f,#034c41);color:white;box-shadow:0 4px #01392f;border:1px solid #078367;border-radius:16px;min-height:72px;padding:12px 8px;font:700 1rem/1.25 system-ui;overflow-wrap:anywhere;cursor:pointer}
+.tiles button[aria-pressed=true]{color:#382600;background:#ffcf68;border-color:#edb441;box-shadow:0 3px #ba821a}
+.tiles button:focus-visible{outline:3px solid #1970ae;outline-offset:4px}
+#closeSection{scroll-margin-top:100px;margin-bottom:14px}
+#adminPanel .admin-pricing{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(min-width:720px){#adminPanel .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){#appPanel .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}

@@ -131,6 +131,11 @@ async function rpc(name,args={}){
   return data;
 }
 function resetUI(){
+  closeDirection();
+  $('#terrain').before($('#page-catalogue'));
+  $('#dossier').hidden=true;
+  $('#newDossier').setAttribute('aria-expanded','false');
+
   $('#terrain').hidden=true;
   for(const id of ['terrainResult','managerSecret','staffResult','ledger','effectif','nombre','total'])$('#'+id).textContent='';
   $('#dossier').reset();$('#staff').reset();$('#activateForm').reset();
@@ -232,7 +237,7 @@ async function loadAdminClients(){
   try{
     // L'accès global est donné uniquement aux membres de mp_igc_admins via RLS.
     const {data,error}=await client.from('mp_maquis')
-      .select('id,nom,ville,statut,periode_abonnement,active_le,expire_le,cree_le,installation_fcfa,mensualite_fcfa,annuel_fcfa')
+      .select('id,nom,ville,statut,periode_abonnement,active_le,expire_le,cree_le,mensualite_fcfa,annuel_fcfa')
       .order('cree_le',{ascending:false}).limit(501);
     if(error)throw error;
     state.adminTruncated=(data||[]).length>500;
@@ -621,12 +626,50 @@ async function equipe(body){
   }
   return data;
 }
+function closeDirection(){
+  for(const id of ['staff','clients','finances','tarifs','activateForm','closeSection'])$('#'+id).hidden=true;
+  $('#page-catalogue').hidden=true;
+  for(const b of $$('[data-section]'))b.setAttribute('aria-pressed','false');
+}
 function bind(){
+  for(const button of $$('[data-access]'))button.onclick=()=>{
+    for(const b of $$('[data-access]')){
+      b.setAttribute('aria-pressed',String(b===button));
+      $('#'+b.dataset.access).hidden=b.dataset.access!==button.dataset.access;
+    }
+    $('#emailTitle').textContent=button.textContent;
+    $('#'+button.dataset.access).scrollIntoView({block:'nearest'});
+  };
+  $('#newDossier').onclick=()=>{
+    const f=$('#dossier');f.hidden=!f.hidden;
+    $('#newDossier').setAttribute('aria-expanded',String(!f.hidden));
+  };
+  $('#closeSection').onclick=()=>{closeDirection();$('#directionTitle').scrollIntoView({block:'center'});};
+  for(const b of $$('[data-section]'))b.onclick=()=>{
+    if(!state.admin)return;
+    closeDirection();
+    const key=b.dataset.section;
+    const validation=key==='validation';
+    const panel=$(key==='catalogue'?'#page-catalogue':validation?'#clients':'#'+key);
+    if(key==='catalogue'){
+      $('#closeSection').after(panel);
+      showPage('catalogue');
+    }
+    if(validation||key==='clients'){
+      $('#adminFilter').value=validation?'en_attente':'tous';
+      $('#adminSearch').value='';
+      renderAdminClients();
+    }
+    panel.hidden=false;
+    $('#closeSection').hidden=false;
+    b.setAttribute('aria-pressed','true');
+    $('#closeSection').scrollIntoView({block:'start',behavior:'smooth'});
+  };
+
   for(const b of $$('[data-go]'))b.onclick=()=>{
     const target=document.getElementById(b.dataset.go);
     const page=target.closest('.page');
     if(page)showPage(page.id.slice(5));
-    if(b.dataset.go==='adminOverviewTitle'){$('#adminFilter').value='en_attente';$('#adminSearch').value='';renderAdminClients();}
     target.scrollIntoView({block:'center',behavior:'smooth'});
   };
   $('#ownerAccess').onsubmit=async e=>{
@@ -1026,6 +1069,7 @@ function bind(){
     const item=state.adminClients.find(m=>m.id===b.dataset.adminSelect);
     if(!item)return;
     const form=$('#activateForm');
+    form.reset();form.hidden=false;
     form.elements.maquisId.value=item.id;
     form.elements.dureeMois.value=item.periode_abonnement==='annuel'?'12':'1';
     form.scrollIntoView({behavior:'smooth',block:'center'});
@@ -1033,11 +1077,11 @@ function bind(){
   });
   $('#activateForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget,data=new FormData(f);
-    const amount=(data.get('dureeMois')==='12'?100000:5000)+(data.has('installation')?10000:0);
+    const amount=data.get('dureeMois')==='12'?TARIFS_IGC.annuel:TARIFS_IGC.mensuel;
     if(!window.confirm('Confirmer le règlement vérifié de '+money(amount)+' et activer cette licence ?'))return;
-    void submitRpc(f,'mp_valider_reglement',()=>({p_reference:data.get('reference'),p_installation:data.has('installation'),
+    void submitRpc(f,'mp_valider_reglement',()=>({p_reference:data.get('reference'),
       p_maquis:data.get('maquisId'),p_duree_mois:Number(data.get('dureeMois'))
-    }),result=>'Licence activée. Expiration : '+new Date(result.expire_le).toLocaleDateString('fr-FR'));
+    }),result=>'Licence activée. Expiration : '+new Date(result.expire_le).toLocaleDateString('fr-FR')).then(result=>{if(result)f.hidden=true;});
   };
   function downloadCatalogue(format){
     if(!['proprietaire','gerant'].includes(state.role))return status('Export réservé aux responsables.',true);
@@ -1096,7 +1140,7 @@ async function init(){
     }else if(state.invitationToken){
       showManagerInvitation();
       status('Invitation reçue. Saisis ton e-mail et demande un code de connexion sans mot de passe.');
-    }else status('Projet Supabase connecté. Connecte-toi avec ton accès personnel.');
+    }else status('Bienvenue sur MaquisPro.');
   }catch(e){status(errorText(e),true);}
 }
 void init().then(showAuthLinkError);

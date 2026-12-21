@@ -3,12 +3,12 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07558e">
 <meta name="referrer" content="no-referrer">
-<title>MaquisPro — Comptes sécurisés Supabase (pilote)</title>
+<title>MaquisPro · Gestion des boissons</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <script type="module" src="/src/main.js"></script></head><body>
 <header class="top">
   <div class="brand"><img src="/logo.svg" alt="Logo MaquisPro"><span>Maquis<b>Pro</b><small>IGC — Gestion des boissons</small></span></div>
-  <div class="topright"><span class="pilot">PILOTE SUPABASE</span><button id="chooseMaquis" class="minor" type="button" hidden>Mes maquis</button><button id="changePassword" class="minor" type="button" hidden>Changer mon mot de passe</button><button id="logout" class="minor" hidden>Se déconnecter</button></div>
+  <div class="topright"><button id="chooseMaquis" class="minor" type="button" hidden>Mes maquis</button><button id="changePassword" class="minor" type="button" hidden>Changer mon mot de passe</button><button id="logout" class="minor" hidden>Se déconnecter</button></div>
 </header>
 <main>
 <div class="notice" id="configWarning" hidden>La configuration Supabase du projet n'est pas encore ajoutée sur Render. Ce pilote n'est pas activé.</div>
@@ -16,22 +16,29 @@
 <div class="notice" id="backendNotice">Pilote en développement : aucun encaissement réel sans validation du serveur et des licences.</div>
 <section id="authPanel" class="panel">
   <h1>Connexion sécurisée</h1>
-  <p>Choisissez votre accès.</p><form id="ownerAccess" class="form card"><h3>Propriétaire</h3><label>Téléphone ivoirien<input name="tel" type="tel" autocomplete="username" placeholder="+225 07 00 00 00 00" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="gold3d">Ouvrir mes maquis</button></form>
-  <form id="serverCodeLoginForm" class="form card">
+  <p>Choisissez votre profil</p>
+<nav class="tiles" aria-label="Profils">
+<button type="button" data-access="ownerAccess">Propriétaire</button>
+<button type="button" data-access="serverCodeLoginForm">Gérant / Serveur</button>
+<button type="button" data-access="emailAccess">Commercial</button>
+<button type="button" data-access="emailAccess">Direction IGC</button>
+</nav>
+<form hidden id="ownerAccess" class="form card"><h3>Propriétaire</h3><label>Téléphone ivoirien<input name="tel" type="tel" autocomplete="username" placeholder="+225 07 00 00 00 00" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="gold3d">Ouvrir mes maquis</button></form>
+  <form hidden id="serverCodeLoginForm" class="form card">
     <h3>Gérant ou serveur · Code personnel</h3>
     <label>Code personnel<input id="serverLoginCode" name="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
     <button class="green3d" type="submit">Se connecter avec mon code</button>
     <p class="hint">Saisissez le code remis à la création du compte. Aucun e-mail nécessaire.</p>
   </form>
-  <h3>Direction, commerciaux et anciens comptes</h3><form id="loginForm" class="form">
-    <label>Code du maquis — à laisser vide pour IGC<input id="tenantId" name="tenant" autocomplete="off" placeholder="Laisser vide pour Administrateur IGC"></label><p class="hint">Ce code est attribué par IGC lors de la création d’un maquis. Ne saisis pas « MAQUIS-PRO » ni le nom de ton établissement.</p>
+  <div id="emailAccess" hidden><h3 id="emailTitle">Connexion par e-mail</h3><form id="loginForm" class="form">
+    <input type="hidden" id="tenantId" name="tenant">
     <label>E-mail<input id="email" name="email" type="email" autocomplete="username" required placeholder="prenom@exemple.com"></label>
     <label>Mot de passe<input id="password" name="password" type="password" autocomplete="current-password" required minlength="8"></label>
     <div class="row"><button class="gold3d" type="submit" id="login">Se connecter</button><button class="secondary3d" hidden id="signup" type="button">Créer mon compte</button></div>
     <div class="row"><button class="minor" type="button" id="resendConfirm">Renvoyer le courriel de confirmation</button><button class="minor" type="button" id="forgotPassword">Mot de passe oublié ou à changer</button></div>
   </form>
   <p id="emailHelp" class="auth-email-help" role="status" aria-live="polite">Pour éviter le blocage Supabase, demande un seul e-mail puis utilise le dernier lien reçu.</p>
-  <p class="hint">L'inscription ne donne aucun accès à un maquis tant qu'IGC ou son propriétaire ne vous y a pas autorisé.</p>
+  </div>
 </section>
 <section id="passwordRecoveryPanel" class="panel" hidden>
   <h1>Créer un nouveau mot de passe</h1>
@@ -202,8 +209,8 @@
 </form>
 <h3>Fiches en attente de validation</h3><button id="globalCatalogueRefresh" type="button" class="secondary3d">Actualiser les propositions</button><div id="globalCataloguePending"></div></section><form id="globalCatalogueAdd" class="card form" hidden><h3>Ajouter à mon stock local</h3><label>Prix d'achat (F CFA)<input name="achat" type="number" min="0" required></label><label>Prix de vente (F CFA)<input name="vente" type="number" min="1" required></label><button class="green3d" type="submit">Ajouter à mon stock</button></form></section>
 <section id="terrain" class="panel" hidden>
-<h2>Enregistrer un maquis</h2><p>Nouveau propriétaire et gérant · Validation par la direction</p>
-<form id="dossier" class="form">
+<h2>Espace commercial</h2><button type="button" class="green3d" id="newDossier" aria-expanded="false">Enregistrer un maquis</button><p>Nouveau propriétaire et gérant · Validation par la direction</p>
+<form hidden id="dossier" class="form">
 <label>Nom du maquis<input name="maquis" maxlength="80" required></label>
 <label>Localité<input name="ville" maxlength="80" required></label>
 <label>Nom du propriétaire<input name="nom" maxlength="80" required></label>
@@ -214,19 +221,23 @@
 <output id="terrainResult"></output></section>
 <section id="adminPanel" hidden class="panel"><h2 id="directionTitle">Administration IGC</h2>
 <div class="metrics"><article>Commerciaux actifs<strong id="effectif">—</strong></article><article>Règlements validés<strong id="nombre">—</strong></article><article>Total enregistré<strong id="total">—</strong></article></div>
-<div class="shortcuts">
-<button class="green3d" data-go="staff">Créer un commercial</button>
-<button class="gold3d" data-go="adminOverviewTitle">Validation des maquis</button>
-<button class="gold3d" data-go="finances">Suivi financier</button></div><nav class="actions" aria-label="Navigation de l’administration IGC"><button id="adminCatalogueButton" type="button" data-page="catalogue" aria-pressed="false">Enregistrement des boissons et des prix · Gérer le catalogue des boissons</button></nav><p>Les tarifs ci-dessous sont indicatifs. Seuls les règlements vérifiés figurent dans le suivi financier.</p>
-  <form class="card form" id="staff"><h3>Inviter un commercial</h3>
+<nav class="tiles" aria-label="Rubriques de la direction">
+<button data-section="staff">Créer un commercial</button>
+<button data-section="catalogue" id="adminCatalogueButton" data-page="catalogue">Boissons et prix</button>
+<button data-section="clients">Maquis et licences</button>
+<button data-section="validation">Validations</button>
+<button data-section="finances">Suivi financier</button>
+<button data-section="tarifs">Abonnements</button>
+</nav>
+<button hidden type="button" id="closeSection" class="minor">← Retour au tableau de bord</button>
+  <form class="card form" id="staff" hidden><h3>Inviter un commercial</h3>
 <input type="hidden" name="action" value="commercial">
 <label>Nom et prénom<input name="nom" maxlength="80" required></label><label>E-mail professionnel<input type="email" name="email" maxlength="80" required></label><button class="green3d">Envoyer l’invitation</button><output id="staffResult"></output></form>
-<div class="admin-pricing">
-    <span>Installation unique <b>10 000 F CFA</b></span>
+<div class="admin-pricing" id="tarifs" hidden>
     <span>Abonnement mensuel <b>5 000 F CFA</b></span>
     <span>Abonnement annuel <b>100 000 F CFA</b></span>
   </div>
-  <section class="admin-overview" aria-labelledby="adminOverviewTitle">
+  <section id="clients" hidden class="admin-overview" aria-labelledby="adminOverviewTitle">
     <div class="admin-overview-title"><h3 id="adminOverviewTitle">Suivi des établissements et des licences</h3><button id="adminRefresh" class="secondary3d" type="button">Actualiser les clients</button></div>
     <div class="admin-kpis" role="group" aria-label="Indicateurs des licences">
       <div><small>Maquis enregistrés</small><strong id="adminTotal">0</strong></div>
@@ -246,10 +257,10 @@
     </div>
     <p class="hint" id="adminCountNote">Les renouvellements doivent être validés après contrôle du paiement par IGC. Aucune activation automatique.</p>
   </section>
-  <section class="card" id="finances"><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
-<form id="activateForm" class="form card"><h3>Activer une licence</h3>
-    <label>ID du maquis<input name="maquisId" required></label><label>Abonnement<select name="dureeMois"><option value="1">Mensuel — 5 000 F CFA</option><option value="12">Annuel — 100 000 F CFA</option></select></label><p class="hint">Installation : 10 000 F CFA une fois. Activation après vérification du paiement par IGC.</p>
-    <label>Référence unique du règlement<input name="reference" minlength="3" maxlength="100" required></label><label><input type="checkbox" name="installation"> Installation payée (+10 000 F CFA)</label>
+  <section class="card" id="finances" hidden><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
+<form id="activateForm" hidden class="form card"><h3>Activer une licence</h3>
+    <label>ID du maquis<input name="maquisId" required></label><label>Abonnement<select name="dureeMois"><option value="1">Mensuel — 5 000 F CFA</option><option value="12">Annuel — 100 000 F CFA</option></select></label><p class="hint">Activation après vérification du paiement par IGC.</p>
+    <label>Référence unique du règlement<input name="reference" minlength="3" maxlength="100" required></label>
 <button class="gold3d">Valider le règlement et activer le maquis</button>
   </form>
 </section>
