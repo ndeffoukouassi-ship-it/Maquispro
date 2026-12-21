@@ -24,23 +24,22 @@ Deno.serve(async req=>{
     const action=body.action;
     const field=k=>String(body[k]??'').trim().slice(0,80);
     const nom=field('nom');
-    if(action==='commercial'||action==='superviseur_national'){
+    if(action==='commercial'){
       if(direction!==true)return response({error:'Direction requise.'},403);
       const email=field('email').toLowerCase();
       if(!nom||!email.includes('@'))return response({error:'Identité incorrecte.'},400);
       const {data,error}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:origin});
       if(error||!data.user)return response({error:'Invitation impossible. Vérifiez l’adresse ou le compte existant.'},400);
-      const link=action==='commercial'
-        ?await admin.from('mp_commerciaux').insert({user_id:data.user.id,nom})
-        :await admin.from('mp_igc_admins').insert({user_id:data.user.id,fonction:action});
+      const link=await admin.from('mp_commerciaux').insert({user_id:data.user.id,nom});
       if(link.error){await admin.auth.admin.deleteUser(data.user.id);throw Error();}
       return response({ok:true});
     }
+    if(direction!==false)return response({error:'Création réservée aux commerciaux.'},403);
     const managerOnly=action==='gerant';
     if(managerOnly){
       if(!uuid.test(body.maquis)|| (await caller.rpc('mp_role',{p_maquis:body.maquis})).data!=='proprietaire')return response({error:'Propriétaire requis.'},403);
     }else{
-      if(action!=='dossier'||(direction!==true&&!(await caller.from('mp_commerciaux').select('user_id').eq('user_id',user.id).eq('actif',true).maybeSingle()).data))return response({error:'Accès refusé.'},403);
+      if(action!=='dossier'||!(await caller.from('mp_commerciaux').select('user_id').eq('user_id',user.id).eq('actif',true).maybeSingle()).data)return response({error:'Accès refusé.'},403);
       if(!nom||!field('prenom')||!field('ville')||!field('maquis')||!/^225[0-9]{10}$/.test(field('tel'))||typeof body.password!=='string'||body.password.length<8)return response({error:'Dossier incomplet.'},400);
     }
     const code=generateServerCode();

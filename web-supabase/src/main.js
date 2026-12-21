@@ -31,7 +31,6 @@ const state={
   user:null,role:null,maquis:null,tenant:null,admin:false,products:[],sales:[],
   stats:{},refreshing:false,generation:0,channel:null,refreshTimer:null,
   adminClients:[],adminLoading:false,adminTruncated:false,
-  preinscriptions:[],preinscriptionLoading:false,
   myMaquis:[],invitationToken:validInviteToken.test(managerInviteParam||'')?managerInviteParam:null,
   managerLink:'',
   stream:null,scanTimer:null,scanning:false,pendingId:null,pendingCode:null,recoveryMode:false,saleLabelPhotoUrl:null,saleLabelOcrVersion:0,labelStream:null,labelBlob:null,labelObjectUrl:null
@@ -226,37 +225,6 @@ function renderAdminClients(){
     ' Les montants sont des tarifs contractuels, pas des paiements vérifiés. Les ventes réelles restent verrouillées.';
 }
 
-function renderPreinscriptions(){
-  const list=$('#preinscriptionsList');
-  if(!list)return;
-  const pending=state.preinscriptions.filter(p=>p.statut==='en_attente_proprietaire');
-  list.innerHTML=pending.length?pending.map(p=>
-    '<article class="maquis-choice">'+
-    '<div><strong>'+esc(p.nom)+'</strong>'+
-    '<small>'+esc(p.ville)+(p.quartier?' — '+esc(p.quartier):'')+'</small>'+
-    '<small>Tél. : '+esc(p.telephone)+'</small>'+
-    '<small>Propriétaire : compte et e-mail à compléter</small></div>'+
-    '<button class="secondary3d" type="button" data-select-preinscription="'+esc(p.id)+'">Préparer son inscription</button>'+
-    '</article>'
-  ).join('')
-    :'<p>Aucun dossier pilote en attente.</p>';
-}
-async function loadPreinscriptions(){
-  if(!state.admin||state.preinscriptionLoading)return;
-  state.preinscriptionLoading=true;
-  const button=$('#refreshPreinscriptions');
-  if(button)button.disabled=true;
-  try{
-    const data=await rpc('mp_lister_preinscriptions');
-    state.preinscriptions=Array.isArray(data)?data:[];
-    renderPreinscriptions();
-  }catch(e){status('Dossiers pilotes inaccessibles : '+errorText(e),true);}
-  finally{
-    state.preinscriptionLoading=false;
-    if(button)button.disabled=false;
-  }
-}
-
 async function loadAdminClients(){
   if(!client||!state.admin||state.adminLoading)return;
   state.adminLoading=true;
@@ -389,7 +357,7 @@ function openMyMaquis(){
   if(!state.user)return status('Connecte-toi pour afficher tes maquis.',true);
   resetUI();
   renderMyMaquis();
-  $('#terrain').hidden=!state.admin;if(state.admin)void loadAdminClients();
+  if(state.admin)void loadAdminClients();
   $('#authPanel').hidden=true;
   $('#adminPanel').hidden=!state.admin;
   $('#invitationPanel').hidden=true;
@@ -429,7 +397,7 @@ async function enterTenant(maquisId){
   if(!data?.actif)throw Error('Ce compte n’est pas autorisé dans ce maquis.');
   resetUI();
   state.role=data.role;state.tenant=maquisId;
-  $('#terrain').hidden=!state.admin;if(state.admin)void loadAdminClients();
+  if(state.admin)void loadAdminClients();
   $('#appPanel').hidden=false;
   $('#myMaquisPanel').hidden=true;
   $('#invitationPanel').hidden=true;
@@ -471,8 +439,6 @@ async function enterAfterAuth(user){
   $('#adminPanel').hidden=!state.admin;
   if(state.admin){
     await loadAdminClients();
-    await loadPreinscriptions();
-    $('#terrain').hidden=false;
   }else{
     const {data}=await client.from('mp_commerciaux').select('user_id').eq('user_id',user.id).eq('actif',true).maybeSingle();
     if(data){$('#authPanel').hidden=true;$('#terrain').hidden=false;status('Espace commercial');return;}
@@ -505,7 +471,7 @@ async function enterAfterAuth(user){
   }
   $('#myMaquisPanel').hidden=true;
   $('#authPanel').hidden=state.admin;
-  status(state.admin?'Administrateur IGC connecté. Inscris les établissements de tes clients.'
+  status(state.admin?'Direction IGC · Gestion des commerciaux et validation des dossiers.'
     :'Compte connecté. Aucun maquis ne t’a encore été attribué par le propriétaire ou IGC.');
 }
 function resetLabelSaleTest(){
@@ -685,7 +651,6 @@ function bind(){
       try{
         const body=manager?{action:'gerant',maquis:state.tenant}:Object.fromEntries(new FormData(el));
         if(id==='dossier'){body.tel=phone(body.tel);body.action='dossier';}
-        if(body.action==='superviseur_national'&&!confirm('Donner tous les droits administrateur à '+body.email+' ?'))return;
         out.textContent='Création en cours…';
         const result=await equipe(body);
         if(gen!==state.generation)return;
@@ -1052,47 +1017,6 @@ function bind(){
     }catch(error){if(generation===state.generation)status(errorText(error),true);}
     finally{button.disabled=false;}
   };
-  $('#refreshPreinscriptions').onclick=()=>void loadPreinscriptions();
-  $('#preinscriptionForm').onsubmit=async e=>{
-    e.preventDefault();
-    if(!state.admin)return status('Accès IGC requis.',true);
-    const form=e.currentTarget;
-    const button=form.querySelector('button[type=submit]');
-    button.disabled=true;
-    try{
-      await rpc('mp_preinscrire_maquis',{
-        p_nom:form.elements.nom.value.trim(),
-        p_ville:form.elements.ville.value.trim(),
-        p_quartier:form.elements.quartier.value.trim(),
-        p_telephone:form.elements.telephone.value.trim()
-      });
-      form.reset();
-      await loadPreinscriptions();
-      status('Maquis préenregistré. Le compte personnel du propriétaire reste nécessaire avant son activation.');
-    }catch(e){status(errorText(e),true);}
-    finally{button.disabled=false;}
-  };
-  $('#preinscriptionsList').addEventListener('click',e=>{
-    const button=e.target.closest('button[data-select-preinscription]');
-    if(!button||!state.admin)return;
-    const p=state.preinscriptions.find(x=>x.id===button.dataset.selectPreinscription);
-    if(!p)return;
-    const form=$('#createMaquisForm');
-    form.elements.nom.value=p.nom;
-    form.elements.ville.value=p.ville;
-    form.elements.telephone.value=p.telephone;
-    form.elements.ownerEmail.value='';
-    form.scrollIntoView({behavior:'smooth',block:'center'});
-    form.elements.ownerEmail.focus({preventScroll:true});
-    status('Dossier '+p.nom+' préparé. Saisis l’e-mail du compte confirmé de la propriétaire avant de créer le maquis.');
-  });
-  $('#createMaquisForm').onsubmit=e=>{
-    e.preventDefault();const f=e.currentTarget,data=new FormData(f);
-    void submitRpc(f,'mp_creer_maquis',()=>({
-      p_nom:data.get('nom'),p_ville:data.get('ville'),p_telephone:data.get('telephone'),
-      p_email_proprietaire:data.get('ownerEmail')
-    }),id=>'Maquis créé en attente de paiement : code '+id);
-  };
   $('#adminRefresh').addEventListener('click',()=>void loadAdminClients());
   $('#adminSearch').addEventListener('input',renderAdminClients);
   $('#adminFilter').addEventListener('change',renderAdminClients);
@@ -1137,7 +1061,7 @@ async function init(){
       ' Aucun paiement ni aucune vente réelle ne sont actifs.';
     $('#backendNotice').textContent='Version pilote de développement — opérations commerciales désactivées.';
     status('Supabase MaquisPro en préparation ; la démonstration Render reste disponible.',true);
-    for(const f of ['loginForm','serverCodeLoginForm','addDrinkForm','stockForm','saleForm','expenseForm','inventoryForm','teamForm','createMaquisForm','activateForm']){
+    for(const f of ['loginForm','serverCodeLoginForm','addDrinkForm','stockForm','saleForm','expenseForm','inventoryForm','teamForm','activateForm']){
       document.querySelectorAll('#'+f+' button').forEach(b=>b.disabled=true);
     }
     $('#startCamera').disabled=true;

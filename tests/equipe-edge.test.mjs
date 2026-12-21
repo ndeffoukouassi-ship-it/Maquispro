@@ -12,17 +12,22 @@ function mock(direction,commercial){
  return {links,call:body=>serve(new Request('https://example.invalid',{method:'POST',headers:{Authorization:'Bearer test'},body:JSON.stringify(body)}))};
 }
 const staff={action:'commercial',email:'test@example.invalid',nom:'Test'};
-test('seule la direction peut inviter les commerciaux et superviseurs',async()=>{
- for(const action of ['commercial','superviseur_national']){
+test('la direction invite uniquement les commerciaux',async()=>{
+ assert.equal((await mock(true,false).call({...staff,action:'superviseur_national'})).status,403);
+ for(const action of ['commercial']){
   for(const m of [mock(false,false),mock(false,true)])assert.equal((await m.call({...staff,action})).status,403);
   const m=mock(true,false);
   assert.equal((await m.call({...staff,action})).status,200);
-  assert.equal(m.links[0][0],action==='commercial'?'mp_commerciaux':'mp_igc_admins');
+  assert.equal(m.links[0][0],'mp_commerciaux');
  }
 });
 test('le commercial crée uniquement le dossier et reçoit un code',async()=>{
  const dossier={action:'dossier',nom:'Test',prenom:'Test',maquis:'Test',ville:'Test',tel:'2250700000000',password:'dummy-password'};
  assert.equal((await mock(false,false).call(dossier)).status,403);
+ for(const admin of [mock(true,false),mock(true,true)]){
+  assert.equal((await admin.call(dossier)).status,403);
+  assert.equal(admin.links.length,0);
+ }
  const m=mock(false,true);
  const result=await (await m.call(dossier)).json();
  assert.match(result.code,/^.{4}-.{4}-.{4}$/);

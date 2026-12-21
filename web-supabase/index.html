@@ -216,11 +216,10 @@
 <div class="metrics"><article>Commerciaux actifs<strong id="effectif">—</strong></article><article>Règlements validés<strong id="nombre">—</strong></article><article>Total enregistré<strong id="total">—</strong></article></div>
 <div class="shortcuts">
 <button class="green3d" data-go="staff">Créer un commercial</button>
-<button class="green3d" data-go="terrain">Enregistrer un maquis</button>
 <button class="gold3d" data-go="adminOverviewTitle">Validation des maquis</button>
 <button class="gold3d" data-go="finances">Suivi financier</button></div><nav class="actions" aria-label="Navigation de l’administration IGC"><button id="adminCatalogueButton" type="button" data-page="catalogue" aria-pressed="false">Enregistrement des boissons et des prix · Gérer le catalogue des boissons</button></nav><p>Les tarifs ci-dessous sont indicatifs. Seuls les règlements vérifiés figurent dans le suivi financier.</p>
-  <form class="card form" id="staff"><h3>Inviter un collaborateur</h3>
-<label>Fonction<select name="action"><option value="commercial">Commercial</option><option value="superviseur_national">Superviseur national · accès administrateur</option></select></label>
+  <form class="card form" id="staff"><h3>Inviter un commercial</h3>
+<input type="hidden" name="action" value="commercial">
 <label>Nom et prénom<input name="nom" maxlength="80" required></label><label>E-mail professionnel<input type="email" name="email" maxlength="80" required></label><button class="green3d">Envoyer l’invitation</button><output id="staffResult"></output></form>
 <div class="admin-pricing">
     <span>Installation unique <b>10 000 F CFA</b></span>
@@ -247,26 +246,6 @@
     </div>
     <p class="hint" id="adminCountNote">Les renouvellements doivent être validés après contrôle du paiement par IGC. Aucune activation automatique.</p>
   </section>
-  <section id="preinscriptionsPanel" class="card" aria-label="Préinscriptions de maquis pilotes">
-    <h3>Maquis pilotes en préparation</h3>
-    <p class="hint">Ces dossiers sont en attente du compte personnel du propriétaire. Ils ne créent ni accès, ni licence, ni encaissement. Lorsque le propriétaire dispose de son compte confirmé, sélectionne son dossier pour préparer l'inscription.</p>
-    <div id="preinscriptionsList" class="maquis-grid">
-      <p>Chargement des dossiers en attente...</p>
-    </div>
-    <button type="button" id="refreshPreinscriptions" class="secondary3d">Actualiser les dossiers</button>
-    <form id="preinscriptionForm" class="form preinscription-form">
-      <h3>Préparer un autre maquis</h3>
-      <label>Nom du maquis<input name="nom" required maxlength="80"></label>
-      <label>Ville<input name="ville" required maxlength="80"></label>
-      <label>Quartier<input name="quartier" maxlength="120"></label>
-      <label>Téléphone<input name="telephone" required maxlength="25"></label>
-      <button type="submit" class="gold3d">Préenregistrer sans activation</button>
-    </form>
-  </section>
-  <form id="createMaquisForm" class="form card"><h3>Inscrire un maquis</h3>
-    <label>Nom du maquis<input name="nom" required></label><label>E-mail du propriétaire<input type="email" name="ownerEmail" required></label>
-    <label>Téléphone<input name="telephone" required></label><label>Ville<input name="ville" required></label>
-    <button class="green3d">Créer (en attente d'activation)</button></form>
   <section class="card" id="finances"><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
 <form id="activateForm" class="form card"><h3>Activer une licence</h3>
     <label>ID du maquis<input name="maquisId" required></label><label>Abonnement<select name="dureeMois"><option value="1">Mensuel — 5 000 F CFA</option><option value="12">Annuel — 100 000 F CFA</option></select></label><p class="hint">Installation : 10 000 F CFA une fois. Activation après vérification du paiement par IGC.</p>
