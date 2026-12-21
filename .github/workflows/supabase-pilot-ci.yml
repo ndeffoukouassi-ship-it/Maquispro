@@ -111,3 +111,7 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221123706_catalogue_prix_administrateur.sql
       - name: Tester la création Administrateur et l’isolement des prix
         run: psql -v ON_ERROR_STOP=1 -f tests/supabase-catalogue-admin.sql
+      - name: Appliquer le tarif mensuel de 5 000 F CFA
+        run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221125352_tarif_mensuel_5000.sql
+      - name: Vérifier le tarif mensuel
+        run: psql -v ON_ERROR_STOP=1 -c "SELECT public.test_assert(NOT EXISTS(SELECT 1 FROM public.mp_maquis WHERE mensualite_fcfa<>5000),'Tarif mensuel 5000');"
