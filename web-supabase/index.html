@@ -179,6 +179,33 @@
 </section>
 <section id="page-catalogue" class="page" hidden>
 <h2>Catalogue commun des boissons</h2><p class="hint">Les produits publiés sont partagés ; chaque maquis conserve ses propres prix et son propre stock.</p>
+<section id="catalogueTools" hidden>
+<button id="globalCatalogueNew" type="button" class="gold3d">+ Ajouter une boisson</button>
+<output id="catalogueFeedback" role="status"></output>
+<form id="globalCatalogueEditor" class="form card" hidden>
+<h3 id="globalCatalogueEditorTitle">Ajouter une boisson</h3>
+<div class="catalogue-export-buttons">
+<button class="green3d" type="button" id="takeDrink">Photographier la boisson</button>
+<button class="secondary3d" type="button" id="chooseDrink">Choisir dans la galerie</button>
+<button class="green3d" type="button" id="scanDrink">Scanner le code-barres</button>
+</div>
+<div>
+<input type="file" id="drinkFile" accept="image/*" hidden>
+<video id="drinkVideo" autoplay playsinline muted hidden style="width:100%;max-height:320px"></video>
+<button type="button" class="gold3d" id="snapDrink" hidden>Prendre la photo</button>
+<button type="button" class="minor" id="stopDrink" hidden>Fermer la caméra</button>
+<img id="drinkPreview" hidden alt="Aperçu de la boisson" style="display:block;max-width:100%;max-height:180px">
+<output id="mediaNote" role="status"></output>
+</div>
+<label>Code-barres<input name="code_barres" inputmode="numeric" maxlength="14" pattern="[0-9]{8,14}" placeholder="Scanner ou saisir à la main (facultatif)"></label>
+<label>Nom de la boisson<input name="nom" maxlength="160" required></label>
+<label>Catégorie<select name="categorie"><option value="eau">Eau</option><option value="sodas_jus">Sodas et jus</option><option value="boissons_energisantes">Boissons énergisantes</option><option value="biere">Bière</option><option value="vins_spiritueux">Vins et spiritueux</option><option value="autres">Autres</option></select></label>
+<label>Contenance (ml)<input name="volume" type="number" min="1" max="100000" step="1" required placeholder="330 pour 33 cl"></label>
+<label>Contenant<input name="conditionnement" list="packOptions" maxlength="120" required placeholder="Bouteille, canette…"><datalist id="packOptions"><option value="Bouteille"><option value="Canette"><option value="Brique"><option value="Fût"></datalist></label>
+<label>Fabricant<input name="fournisseur" maxlength="100" placeholder="SOLIBRA, Brassivoire…"></label>
+<div class="catalogue-export-buttons"><button id="globalCatalogueEditorSave" class="green3d" type="submit">Enregistrer et publier</button><button id="globalCatalogueEditorCancel" type="button" class="minor">Annuler</button></div>
+<output id="saveError" role="alert"></output>
+</form></section>
 <div class="card form">
 <label>Rechercher une boisson par nom ou format<input id="globalCatalogueSearch" type="search" maxlength="80" placeholder="Bock, Ivoire, Valpierre…"></label>
 <label>Fournisseur<select id="globalCatalogueSupplier"><option value="">Tous les fournisseurs</option><option>SOLIBRA</option><option>Brassivoire</option></select></label>
@@ -189,26 +216,8 @@
 <div class="card form"><label>Code-barres EAN<input id="globalCatalogueBarcode" inputmode="numeric" maxlength="14" placeholder="8 à 14 chiffres"></label>
 <div class="catalogue-export-buttons"><button id="globalCatalogueStart" type="button" class="green3d">Scanner le catalogue</button><button id="globalCatalogueLookup" type="button" class="gold3d">Rechercher</button><button id="globalCatalogueStop" type="button" class="minor" hidden>Arrêter la caméra</button></div>
 <video id="globalCatalogueVideo" playsinline muted hidden style="max-width:100%"></video><p id="globalCatalogueMessage" class="result" aria-live="polite"></p></div><div id="globalCatalogueMatches"></div>
-<form id="globalCatalogueProposal" class="card form" hidden><h3>Proposer un produit à IGC</h3><label>Nom<input name="nom" required maxlength="120"></label><label>Marque<input name="marque" maxlength="100"></label><label>Catégorie<select name="categorie"><option value="eau">Eau</option><option value="sodas_jus">Sodas et jus</option><option value="boissons_energisantes">Boissons énergisantes</option><option value="biere">Bière</option><option value="vins_spiritueux">Vins et spiritueux</option><option value="autres">Autres</option></select></label><label>Contenance en ml<input name="volume" type="number" min="0" max="100000"></label><label>Conditionnement<input name="conditionnement" maxlength="120"></label><label>Photo HTTPS<input name="photo" type="url"></label><button class="green3d" type="submit">Soumettre à validation</button></form>
+<form id="globalCatalogueProposal" class="card form" hidden><h3>Proposer un produit à IGC</h3><label>Nom<input name="nom" required maxlength="120"></label><label>Marque<input name="marque" maxlength="100"></label><label>Catégorie<select name="categorie"><option value="eau">Eau</option><option value="sodas_jus">Sodas et jus</option><option value="boissons_energisantes">Boissons énergisantes</option><option value="biere">Bière</option><option value="vins_spiritueux">Vins et spiritueux</option><option value="autres">Autres</option></select></label><label>Contenance en ml<input name="volume" type="number" min="0" max="100000"></label><label>Conditionnement<input name="conditionnement" maxlength="120"></label><input name="photo" type="hidden"><button class="green3d" type="submit">Soumettre à validation</button></form>
 <section id="globalCatalogueModeration" class="card" hidden><h3>Gestion du catalogue commun</h3>
-<button id="globalCatalogueNew" type="button" class="gold3d">+ Ajouter une boisson et ses prix</button>
-<p class="hint">Les prix de référence préremplissent les nouvelles fiches des maquis. Chaque établissement conserve ses propres prix.</p>
-<form id="globalCatalogueEditor" class="form card" hidden>
-<h3 id="globalCatalogueEditorTitle">Ajouter une boisson</h3>
-<label>Nom<input name="nom" maxlength="160" required></label>
-<label>Marque<input name="marque" maxlength="100"></label>
-<label>Catégorie<select name="categorie"><option value="eau">Eau</option><option value="sodas_jus">Sodas et jus</option><option value="boissons_energisantes">Boissons énergisantes</option><option value="biere">Bière</option><option value="vins_spiritueux">Vins et spiritueux</option><option value="autres">Autres</option></select></label>
-<label>Contenance (ml)<input name="volume" type="number" min="0" max="100000" step="1" required></label>
-<label>Contenant (bouteille, canette…)<input name="conditionnement" maxlength="120"></label>
-<label>Fournisseur<input name="fournisseur" maxlength="100" placeholder="SOLIBRA, Brassivoire…"></label>
-<label>Code-barres vérifié<input name="code_barres" inputmode="numeric" maxlength="14" placeholder="Facultatif"></label>
-<label>Photo (lien HTTPS)<input name="photo" type="url"></label>
-<label>Source (lien HTTPS)<input name="source_url" type="url"></label>
-<label>Prix d’achat de référence (F CFA)<input name="achat" type="number" min="0" max="1000000000" step="1" placeholder="Facultatif"></label>
-<label>Prix de vente de référence (F CFA)<input name="vente" type="number" min="1" max="1000000000" step="1" placeholder="Facultatif"></label>
-<label>Visibilité<select name="statut"><option value="en_attente">Brouillon — Administrateur uniquement</option><option value="publie">Publier pour tous les comptes</option></select></label>
-<div class="catalogue-export-buttons"><button id="globalCatalogueEditorSave" class="green3d" type="submit">Enregistrer la boisson et ses prix</button><button id="globalCatalogueEditorCancel" class="minor" type="button">Annuler</button></div>
-</form>
 <h3>Fiches en attente de validation</h3><button id="globalCatalogueRefresh" type="button" class="secondary3d">Actualiser les propositions</button><div id="globalCataloguePending"></div></section><form id="globalCatalogueAdd" class="card form" hidden><h3>Ajouter à mon stock local</h3><label>Prix d'achat (F CFA)<input name="achat" type="number" min="0" required></label><label>Prix de vente (F CFA)<input name="vente" type="number" min="1" required></label><button class="green3d" type="submit">Ajouter à mon stock</button></form></section>
 <section id="terrain" class="panel" hidden>
 <h2>Espace commercial</h2><button type="button" class="green3d" id="newDossier" aria-expanded="false">Enregistrer un maquis</button><p>Nouveau propriétaire et gérant · Validation par la direction</p>
@@ -225,7 +234,7 @@
 <div class="metrics"><article>Commerciaux actifs<strong id="effectif">—</strong></article><article>Règlements validés<strong id="nombre">—</strong></article><article>Total enregistré<strong id="total">—</strong></article></div>
 <div class="workspaceNav"><nav class="tiles" aria-label="Rubriques de la direction">
 <button data-section="staff">Créer un commercial</button>
-<button data-section="catalogue" id="adminCatalogueButton" data-page="catalogue">Boissons et prix</button>
+<button data-section="catalogue" id="adminCatalogueButton" data-page="catalogue">Catalogue des boissons</button>
 <button data-section="clients">Maquis et licences</button>
 <button data-section="validation">Validations</button>
 <button data-section="finances">Suivi financier</button>

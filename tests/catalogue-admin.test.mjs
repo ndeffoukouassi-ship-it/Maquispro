@@ -15,3 +15,11 @@ test('blank suggested prices remain unknown and drafts can be completed later',(
  assert.equal(p.prix_achat_reference,null);assert.equal(p.prix_vente_reference,null);assert.equal(p.statut,'en_attente');
  assert.equal(catalogueAdminPayload({...base,achat:'0'}).prix_achat_reference,0);
 });
+import {publication} from '../web-supabase/src/catalogue-admin.mjs';
+test('publication directe sans écraser les données de référence',()=>{
+ const p=publication({...base,statut:'en_attente',code_barres:'4006381333931',fournisseur:'Fabricant'});
+ assert.equal(p.statut,'publie');
+ assert.equal(p.code_barres,'4006381333931');
+ assert.equal(p.fournisseur,'Fabricant');
+ for(const k of ['prix_achat_reference','prix_vente_reference','photo_url','source_url','marque'])assert.equal(k in p,false);
+});
