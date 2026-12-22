@@ -411,6 +411,7 @@ async function enterTenant(maquisId){
   $('#invitationPanel').hidden=true;
   $('#authPanel').hidden=true;
   $('#appPanel').dataset.role=state.role;
+  $('#appPanel').append($('#page-catalogue'));
   $('#connection').textContent='Connecté à Supabase';
   const server=state.role==='serveur';
   $('#stockManager').hidden=server;
@@ -955,7 +956,13 @@ function bind(){
   });
   $('#logout').onclick=async()=>{if(client)await client.auth.signOut();resetUI();
     state.user=null;state.admin=false;state.adminClients=[];showAuthAfterRecovery();status('Déconnecté.');};
-  $$('.actions button').forEach(b=>b.onclick=()=>showPage(b.dataset.page));
+  $$('.actions button').forEach(b=>b.onclick=()=>{
+    showPage(b.dataset.page);
+    if(window.matchMedia('(min-width: 960px)').matches){
+      const panel=document.getElementById('page-'+b.dataset.page);
+      if(panel.getBoundingClientRect().top<0)panel.scrollIntoView({block:'start'});
+    }
+  });
   $('#saleForm').onsubmit=async e=>{
     e.preventDefault();
     try{await sale($('#barcode').value.trim());}
@@ -1167,4 +1174,3 @@ async function init(){
   }catch(e){status(errorText(e),true);}
 }
 void init().then(showAuthLinkError);
-

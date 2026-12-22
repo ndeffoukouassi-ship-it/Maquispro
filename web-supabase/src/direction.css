@@ -19,3 +19,79 @@ output:not(:empty){display:block;padding:14px;border-radius:12px;background:#fff
 #adminPanel .admin-pricing{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media(min-width:720px){#adminPanel .tiles{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:600px){#appPanel .actions{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Disposition ordinateur */
+.profileMenu,.workspaceNav{display:contents}
+.desktopWelcome{display:none}
+@media(min-width:960px){
+ body>main{max-width:1560px;padding:18px clamp(22px,3vw,52px) 48px}
+ header.top{padding:12px max(3vw,calc((100vw - 1460px)/2))}
+ #authPanel:not([hidden]){
+  max-width:1000px;display:grid;grid-template-columns:1fr 1fr;
+  align-items:center;gap:36px;margin:clamp(32px,8vh,96px) auto;padding:36px;
+  background:linear-gradient(115deg,#fff,#e6f4fd)
+ }
+ .profileMenu{display:block}
+ .profileMenu h1{font-size:clamp(26px,2.4vw,35px);margin:0}
+ .profileMenu button{min-height:80px}
+ #authPanel:not(:has([data-access][aria-pressed=true])) .desktopWelcome{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:14px;background:linear-gradient(145deg,#063c33,#006653);
+  color:white;border-radius:20px;min-height:330px;border-bottom:4px solid #edc262
+ }
+ .desktopWelcome img{width:112px;height:112px}
+ .desktopWelcome strong{font:700 34px Georgia,serif;color:#ffe1a0}
+ #authPanel #emailAccess{padding:20px;border-radius:16px;background:white}
+ #authPanel .form{margin:0}
+ #authPanel :is(input,button){min-width:0}
+ #adminPanel:not([hidden]),#appPanel:not([hidden]){
+  display:grid;grid-template-columns:clamp(210px,18vw,266px) minmax(0,1fr);
+  gap:18px 24px;align-items:start
+ }
+ :is(#adminPanel,#appPanel)>*{grid-column:2;min-width:0;margin:0}
+ :is(#adminPanel,#appPanel)>.workspaceNav{
+  display:block;grid-column:1;grid-row:1 / span 6;position:sticky;top:14px;
+  max-height:calc(100vh - 28px);overflow:auto;background:#073d35;
+  padding:16px 14px 20px;border-radius:19px;border:1px solid #c8ac67;
+  box-shadow:0 6px 18px #001c2233
+ }
+ .workspaceNav::before{content:'MENU';display:block;font-size:12px;font-weight:800;letter-spacing:2px;color:#ffdf98;margin:4px 6px 15px}
+ #adminPanel .tiles,#appPanel .actions,#appPanel #quick:not([hidden]){
+  display:grid;grid-template-columns:minmax(0,1fr);gap:11px;margin:0
+ }
+ #appPanel #quick:not([hidden]){margin-top:12px}
+ :is(#adminPanel,#appPanel) .workspaceNav button{
+  font:650 15px/1.28 system-ui;text-align:left;padding:13px 12px;
+  min-height:48px;border-radius:11px;color:white;background:#095749;
+  border:1px solid #418172;box-shadow:0 2px 0 #002d26;text-shadow:none
+ }
+ :is(#adminPanel,#appPanel) .workspaceNav button:is(:hover,:focus-visible){background:#12725e;outline:2px solid #f4cc70}
+ :is(#adminPanel,#appPanel) .workspaceNav button[aria-pressed=true]{background:#ffda85;color:#103c31;border-color:#ffebc1}
+ #appPanel>.metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #appPanel>.hero{grid-template-columns:80px 1fr;padding:14px 22px}
+ #appPanel>.hero img{width:76px;height:76px}
+ #appPanel>.hero h1,#appPanel>.hero p{margin:3px 0}
+ #adminPanel>.metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #adminPanel #closeSection{justify-self:start}
+ #adminPanel #directionTitle{font-size:26px}
+ #adminPanel .admin-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}
+ #terrain{max-width:940px;padding:32px}
+ #dossier:not([hidden]),#editDrinkForm:not([hidden]),#globalCatalogueEditor:not([hidden]){
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px
+ }
+ :is(#dossier,#editDrinkForm,#globalCatalogueEditor)>:not(label){grid-column:1/-1}
+ #globalCatalogueList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px}
+ #globalCatalogueList>*{min-width:0;overflow-wrap:anywhere}
+ #page-stock .tableScroll,#clients .tableScroll{max-height:55vh;overflow:auto}
+ .tableScroll th{position:sticky;top:0;z-index:1;background:#084b40;color:white}
+ .tableScroll td{padding:13px 10px}
+ #staff,#activateForm{width:100%;max-width:760px}
+}
+@media(min-width:960px){
+ #adminPanel>.metrics article{display:grid;gap:8px;align-content:start;font-weight:600;font-size:14px}
+ #adminPanel>.metrics strong{font-size:clamp(18px,1.6vw,26px);overflow-wrap:anywhere}
+ #adminPanel:not(:has([data-section][aria-pressed=true]))::after{
+  content:'Sélectionnez une rubrique dans le menu de gauche.';
+  grid-column:2;padding:24px;background:#ffffffb8;border-radius:16px;color:#205343
+ }
+}

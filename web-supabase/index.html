@@ -16,14 +16,15 @@
 <div class="notice" id="backendNotice" role="status"></div>
 <style>#backendNotice:empty{display:none}</style>
 <section id="authPanel" class="panel">
-  <h1>Connexion sécurisée</h1>
+  <div class="profileMenu"><h1>Connexion sécurisée</h1>
   <p>Choisissez votre profil</p>
 <nav class="tiles" aria-label="Profils">
 <button type="button" data-access="ownerAccess">Propriétaire</button>
 <button type="button" data-access="serverCodeLoginForm">Gérant / Serveur</button>
 <button type="button" data-access="emailAccess">Commercial</button>
 <button type="button" data-access="emailAccess">Direction IGC</button>
-</nav>
+</nav></div>
+<div class="desktopWelcome"><img src="/logo.svg" alt=""><strong>MaquisPro</strong><span>Choisissez votre profil pour vous connecter.</span></div>
 <form hidden id="ownerAccess" class="form card"><h3>Propriétaire</h3><label>Téléphone ivoirien<input name="tel" type="tel" autocomplete="username" placeholder="+225 07 00 00 00 00" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="gold3d">Ouvrir mes maquis</button></form>
   <form hidden id="serverCodeLoginForm" class="form card">
     <h3>Gérant ou serveur · Code personnel</h3>
@@ -82,7 +83,7 @@
     <article><small id="marginTitle">Bénéfice brut estimé</small><strong id="metricMargin">0 F</strong></article>
     <article><small>Stock disponible</small><strong id="metricStock">0</strong></article>
   </div>
-  <nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Vendre / Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Bilan du maquis</button><button type="button" data-page="equipe" aria-pressed="false">♟ Gérant et équipe</button></nav><div class="shortcuts" id="quick"><button class="green3d" data-go="stockForm">Approvisionnement</button><button class="gold3d" data-go="expenseForm">Dépenses</button></div>
+  <div class="workspaceNav"><nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Vendre / Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Bilan du maquis</button><button type="button" data-page="equipe" aria-pressed="false">♟ Gérant et équipe</button></nav><div class="shortcuts" id="quick"><button class="green3d" data-go="stockForm">Approvisionnement</button><button class="gold3d" data-go="expenseForm">Dépenses</button></div></div>
   <section id="page-scan" class="page">
     <h2>Scan direct — vente d'une bouteille</h2>
     <p class="hint">Le client paie d'abord ; le serveur dépose l'argent en caisse, puis scanne. Le scan déclare la vente ; ce n'est pas une preuve bancaire.</p>
@@ -222,14 +223,14 @@
 <output id="terrainResult"></output></section>
 <section id="adminPanel" hidden class="panel"><h2 id="directionTitle">Administration IGC</h2>
 <div class="metrics"><article>Commerciaux actifs<strong id="effectif">—</strong></article><article>Règlements validés<strong id="nombre">—</strong></article><article>Total enregistré<strong id="total">—</strong></article></div>
-<nav class="tiles" aria-label="Rubriques de la direction">
+<div class="workspaceNav"><nav class="tiles" aria-label="Rubriques de la direction">
 <button data-section="staff">Créer un commercial</button>
 <button data-section="catalogue" id="adminCatalogueButton" data-page="catalogue">Boissons et prix</button>
 <button data-section="clients">Maquis et licences</button>
 <button data-section="validation">Validations</button>
 <button data-section="finances">Suivi financier</button>
 <button data-section="tarifs">Abonnements</button>
-</nav>
+</nav></div>
 <button hidden type="button" id="closeSection" class="minor">← Retour au tableau de bord</button>
   <form class="card form" id="staff" hidden><h3>Inviter un commercial</h3>
 <input type="hidden" name="action" value="commercial">
@@ -268,4 +269,3 @@
 </main>
 <footer>MaquisPro • IGC — Version Supabase pilote : pas de paiement intégré ni de crédit. <span id="connection">Non connecté</span></footer>
 </body></html>
-
