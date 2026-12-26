@@ -7,6 +7,7 @@ import { labelSaleSimulation } from './label-sale-test.mjs';
 import { matchLabelText } from './label-matching.mjs';
 import { recognizeLabelImage } from './label-ocr.mjs';
 import { credentialsFromCode } from './server-code.mjs';
+import {initCuisine,mergeCuisineSummary,mergeCuisineHistory} from './cuisine.mjs';
 import './style.css';
 import './direction.css';
 
@@ -29,7 +30,7 @@ const client=configured?createClient(url,key,{auth:{persistSession:true,autoRefr
 
 const state={
   user:null,role:null,maquis:null,tenant:null,admin:false,products:[],sales:[],
-  stats:{},refreshing:false,generation:0,channel:null,refreshTimer:null,
+  stats:{},cuisine:null,refreshing:false,generation:0,channel:null,refreshTimer:null,
   adminClients:[],adminLoading:false,adminTruncated:false,
   myMaquis:[],invitationToken:validInviteToken.test(managerInviteParam||'')?managerInviteParam:null,
   managerLink:'',
@@ -131,6 +132,7 @@ async function rpc(name,args={}){
   return data;
 }
 function resetUI(){
+  cuisine.reset();state.cuisine=null;
   closeDirection();
   $('#terrain').before($('#page-catalogue'));
   $('#dossier').hidden=true;
@@ -184,9 +186,10 @@ function nameRole(role){
   return role==='proprietaire'?'Propriétaire':role==='gerant'?'Gérant':'Serveur';
 }
 function showPage(page){
-  if(state.role==='serveur'&&!['scan','stock'].includes(page)){
+  if(state.role==='serveur'&&!['scan','stock','cuisine'].includes(page)){
     status('Cette rubrique est réservée au gérant.',true);return;
   }
+  if(cuisine.mode()==='restauration'&&['scan','stock','catalogue','inventaire'].includes(page))page='cuisine';
   const target=document.getElementById('page-'+page);
   if(!target)return;
   document.querySelectorAll('.page').forEach(x=>x.hidden=x!==target);
@@ -270,17 +273,21 @@ function render(){
        (state.maquis.expire_le?' · expire le '+new Date(state.maquis.expire_le).toLocaleDateString('fr-FR'):'')
     :'Licence en attente';
   $('#salesTitle').textContent=state.role==='serveur'?'Ventes déclarées':'Ruptures de stock';
-  $('#metricSales').textContent=state.role==='serveur'?(s.nombreVentes??0):p.filter(x=>Number(x.stock)===0).length;
+  const food=state.cuisine?.mode!=='boissons'?(state.cuisine?.ingredients||[]):[];
+  const foodOnly=state.cuisine?.mode==='restauration';
+  $('#metricSales').textContent=state.role==='serveur'?(s.nombreVentes??0):(foodOnly?0:p.filter(x=>Number(x.stock)===0).length)+food.filter(x=>Number(x.stock)===0).length;
   $('#marginTitle').textContent=state.role==='gerant'?'Dépenses':'Bénéfice brut estimé';
   $('#metricRevenue').textContent=money(s.recettes);
   $('#metricMargin').textContent=state.role==='serveur'?'—':money(state.role==='gerant'?s.depenses:s.beneficeBrut);
-  $('#metricStock').textContent=s.stock??p.reduce((a,x)=>a+(Number(x.stock)||0),0);
+  $('#metricStockLabel').textContent=foodOnly?(state.role==='serveur'?'Plats disponibles':'Produits cuisine disponibles'):'Stock boissons (unités)';
+  $('#metricStock').textContent=foodOnly?(state.role==='serveur'?(state.cuisine?.plats||[]).filter(x=>Number(x.disponible)>0).length:food.filter(x=>Number(x.stock)>0).length):(s.stock??p.reduce((a,x)=>a+(Number(x.stock)||0),0));
   $('#cashToday').textContent=money(s.caisse);
   $('#cashNote').textContent='Paiements mobiles non vérifiés : '+money(s.mobileNonVerifie)+'. Pas de confirmation Wave/Orange/MTN automatique.';
   $('#reportRevenue').textContent=money(s.recettes);
   $('#reportCost').textContent=money((s.recettes||0)-(s.beneficeBrut||0));
   $('#reportGross').textContent=money(s.beneficeBrut);
   $('#reportExpenses').textContent=money(s.depenses);
+  $('#reportLossRow').hidden=!s.pertesCuisine;$('#reportLoss').textContent=money(s.pertesCuisine);
   $('#reportNet').textContent=money(s.beneficeNetEstime);
   $('#stockRows').innerHTML=p.length?p.map(x=>
     '<tr><td>'+(x.image_url?'<img class="drink-label-thumb" src="'+esc(x.image_url)+'" alt="Étiquette '+esc(x.nom)+'">':'<span class="drink-label-empty">—</span>')+' '+esc(x.nom)+'</td><td class="manager-price">'+(state.role==='serveur'?'—':money(x.prix_achat))+
@@ -309,22 +316,27 @@ async function refresh(){
   const gen=state.generation;state.refreshing=true;
   try{
     const tenant=state.tenant,isServer=state.role==='serveur';
-    const [maquis,drinks,summary,sales]=await Promise.all([
+    const [maquis,drinks,summary,sales,kitchen]=await Promise.all([
       client.from('mp_maquis').select('id,nom,ville,statut,expire_le').eq('id',tenant).single(),
       isServer?client.rpc('mp_catalogue_serveur',{p_maquis:tenant}):
         client.from('mp_boissons').select('id,nom,prix_achat,prix_vente,stock,code_barres,actif,image_path').eq('maquis_id',tenant).order('nom'),
       client.rpc('mp_tableau_de_bord',{p_maquis:tenant}),
       isServer?client.rpc('mp_mes_ventes',{p_maquis:tenant}):
-        client.from('mp_ventes').select('operation_id,nom_boisson,prix_vente,cree_le').eq('maquis_id',tenant).order('cree_le',{ascending:false}).limit(60)
+        client.from('mp_ventes').select('operation_id,nom_boisson,prix_vente,cree_le').eq('maquis_id',tenant).order('cree_le',{ascending:false}).limit(60),
+      client.rpc('mp_cuisine',{p_maquis:tenant,p_action:'lire'})
     ]);
     for(const r of [maquis,drinks,summary,sales])if(r.error)throw r.error;
     if(gen!==state.generation)return;
     state.maquis=maquis.data;
     state.products=(drinks.data||[]).filter(x=>x.actif!==false);
     if(!isServer)state.products=await Promise.all(state.products.map(async x=>{if(!x.image_path)return x;const {data,error}=await client.storage.from('mp-etiquettes').createSignedUrl(x.image_path,3600);return {...x,image_url:error?null:data?.signedUrl||null};}));
-    state.stats=summary.data||{};
-    state.sales=sales.data||[];
-    render();
+    if(gen!==state.generation)return;
+    // Compatibilité avec le serveur avant installation du module facultatif.
+    if(kitchen.error&&kitchen.error.code!=='PGRST202')throw kitchen.error;
+    state.cuisine=kitchen.error?null:kitchen.data;
+    state.stats=mergeCuisineSummary(summary.data||{},state.cuisine||{});
+    state.sales=mergeCuisineHistory(sales.data||[],state.cuisine?.ventes||[]);
+    render();cuisine.render(state.cuisine);
   }catch(e){if(gen===state.generation)status(errorText(e),true);}
   finally{state.refreshing=false;}
 }
@@ -435,7 +447,7 @@ async function enterTenant(maquisId){
   $('#quick').hidden=server;
   $('[data-page="equipe"]').hidden=state.role!=='proprietaire';
   await refresh();
-  showPage('scan');
+  showPage(cuisine.mode()==='restauration'?'cuisine':'scan');
   // Realtime réservé aux documents autorisés par RLS. Rafraîchissement de secours.
   state.channel=client.channel('mp-'+maquisId+'-'+state.user.id)
     .on('postgres_changes',{event:'*',schema:'public',table:'mp_boissons',filter:'maquis_id=eq.'+maquisId},()=>void refresh())
@@ -522,6 +534,7 @@ function updateLabelSaleTest(){
 }
 async function sale(code){
   assertOnline();
+  if(cuisine.mode()==='restauration')throw Error('Ce maquis est configuré en restauration uniquement.');
   if(!salesReady)throw Error('Ventes désactivées pendant la préparation du maquis pilote.');
   if(!state.tenant)throw Error('Maquis non sélectionné.');
   if(state.maquis?.statut!=='actif')throw Error('Licence inactive.');
@@ -1124,7 +1137,9 @@ function bind(){
   $('#exportWord').onclick=()=>downloadCatalogue('docx');
   initGlobalCatalogue({client,state,rpc,refresh,showPage,assertOnline,status,esc});
 }
+const cuisine=initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,salesReady});
 async function init(){
+  cuisine.bind();
   bind();
   refreshEmailControls();
   if(!configured||!backendReady){
