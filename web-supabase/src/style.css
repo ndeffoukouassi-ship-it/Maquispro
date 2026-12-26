@@ -529,3 +529,21 @@ body > header,body > main,body > footer{
 
 #page-cuisine .cuisine-feedback{margin:0;overflow-wrap:anywhere}
 #page-cuisine .cuisine-feedback:empty{display:none}
+
+/* Six photos de référence, un seul fichier WebP léger pour les mobiles. */
+#page-cuisine .cuisine-products{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,132px),1fr));gap:12px;margin:12px 0}
+#page-cuisine .cuisine-product{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:0;padding:8px;background:#fff;border:1px solid #d9bd79;border-radius:12px;color:#07553c;text-align:center;white-space:normal;box-shadow:0 2px 5px #00000012}
+#page-cuisine .cuisine-product:not(:disabled):hover,#page-cuisine .cuisine-product:focus-visible{border-color:#167752;outline:2px solid #167752;outline-offset:2px}
+#page-cuisine .cuisine-product:disabled{opacity:.65;cursor:not-allowed}
+#page-cuisine .cuisine-product strong{font-size:14px;line-height:1.2}
+#page-cuisine .cuisine-product small{font-size:12px;color:#365e54;line-height:1.2}
+#page-cuisine .cuisine-photo{display:block;aspect-ratio:1;width:100%;max-width:150px;border-radius:8px;background-image:url('/cuisine/ingredients.webp');background-size:300% 200%;background-repeat:no-repeat;background-color:#f2e6d6;flex-shrink:0}
+#page-cuisine .cuisine-photo-poulet{background-position:0 0}
+#page-cuisine .cuisine-photo-attieke{background-position:50% 0}
+#page-cuisine .cuisine-photo-frites{background-position:100% 0}
+#page-cuisine .cuisine-photo-alloco{background-position:0 100%}
+#page-cuisine .cuisine-photo-poisson{background-position:50% 100%}
+#page-cuisine .cuisine-photo-porc{background-position:100% 100%}
+#page-cuisine .cuisine-stock-name{display:flex;align-items:center;gap:8px;min-width:125px}
+#page-cuisine .cuisine-stock-name .cuisine-photo{width:44px}
+@media(max-width:600px){#page-cuisine .cuisine-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#page-cuisine .cuisine-product{padding:7px}}
