@@ -35,6 +35,7 @@ jobs:
       - name: Vérifier les scripts JavaScript
         run: |
           node --check web-supabase/src/main.js
+          node --check web-supabase/src/cuisine.mjs
           node --check web-supabase/src/global-catalogue.js
           node --check web-supabase/src/catalogue-search.mjs
           node --check web-supabase/src/catalogue-admin.mjs
@@ -52,7 +53,7 @@ jobs:
         run: npm run build
         working-directory: web-supabase
       - name: Vérifier exports Excel Word et suivi des abonnements IGC
-        run: node --test tests/catalogue-admin.test.mjs tests/catalogue-shared-supabase.test.mjs tests/catalog-export-supabase.test.mjs tests/igc-admin-dashboard.test.mjs tests/auth-feedback.test.mjs tests/label-sale-test.test.mjs tests/label-matching.test.mjs tests/server-code.test.mjs tests/server-code-edge.test.mjs
+        run: node --test tests/cuisine.test.mjs tests/navigation-simple.test.mjs tests/catalogue-admin.test.mjs tests/catalogue-shared-supabase.test.mjs tests/catalog-export-supabase.test.mjs tests/igc-admin-dashboard.test.mjs tests/auth-feedback.test.mjs tests/label-sale-test.test.mjs tests/label-matching.test.mjs tests/server-code.test.mjs tests/server-code-edge.test.mjs
 
   postgres:
     runs-on: ubuntu-latest
@@ -115,3 +116,8 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f supabase/migrations/20261221125352_tarif_mensuel_5000.sql
       - name: Vérifier le tarif mensuel
         run: psql -v ON_ERROR_STOP=1 -c "SELECT public.test_assert(NOT EXISTS(SELECT 1 FROM public.mp_maquis WHERE mensualite_fcfa<>5000),'Tarif mensuel 5000');"
+
+      - name: Installer le module cuisine sur PostgreSQL de test
+        run: psql -v ON_ERROR_STOP=1 -f supabase/cuisine-restauration.sql
+      - name: Tester la cuisine, la caisse commune et les autorisations
+        run: psql -v ON_ERROR_STOP=1 -f tests/supabase-cuisine-check.sql

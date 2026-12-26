@@ -3,11 +3,11 @@
 <meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#07558e">
 <meta name="referrer" content="no-referrer">
-<title>MaquisPro · Gestion des boissons</title>
+<title>MaquisPro · Gestion des maquis</title>
 <link rel="icon" type="image/svg+xml" href="/logo.svg">
 <script type="module" src="/src/main.js"></script></head><body>
 <header class="top">
-  <div class="brand"><img src="/logo.svg" alt="Logo MaquisPro"><span>Maquis<b>Pro</b><small>IGC — Gestion des boissons</small></span></div>
+  <div class="brand"><img src="/logo.svg" alt="Logo MaquisPro"><span>Maquis<b>Pro</b><small>IGC — Gestion des maquis</small></span></div>
   <div class="topright"><button id="chooseMaquis" class="minor" type="button" hidden>Mes maquis</button><button id="changePassword" class="minor" type="button" hidden>Changer mon mot de passe</button><button id="logout" class="minor" hidden>Se déconnecter</button></div>
 </header>
 <main>
@@ -81,9 +81,9 @@
     <article><small id="salesTitle">Ventes déclarées</small><strong id="metricSales">0</strong></article>
     <article><small>Recettes déclarées</small><strong id="metricRevenue">0 F</strong></article>
     <article><small id="marginTitle">Bénéfice brut estimé</small><strong id="metricMargin">0 F</strong></article>
-    <article><small>Stock disponible</small><strong id="metricStock">0</strong></article>
+    <article><small id="metricStockLabel">Stock boissons (unités)</small><strong id="metricStock">0</strong></article>
   </div>
-  <div class="workspaceNav"><nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Vendre / Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Bilan du maquis</button><button type="button" data-page="equipe" aria-pressed="false">♟ Gérant et équipe</button></nav><div class="shortcuts" id="quick"><button class="green3d" data-go="stockForm">Approvisionnement</button><button class="gold3d" data-go="expenseForm">Dépenses</button></div></div>
+  <div class="workspaceNav"><nav class="actions" aria-label="Navigation MaquisPro"><button type="button" data-page="scan" aria-pressed="false">▣ Vendre / Scanner</button><button type="button" data-page="stock" aria-pressed="false">▰ Stock</button><button type="button" data-page="catalogue" aria-pressed="false">▦ Catalogue commun</button><button type="button" data-page="cuisine" aria-pressed="false" hidden>🍽 Cuisine &amp; Restauration</button><button type="button" data-page="caisse" aria-pressed="false">▤ Caisse</button><button type="button" data-page="inventaire" aria-pressed="false">☷ Inventaire</button><button type="button" data-page="rapports" aria-pressed="false">▥ Bilan du maquis</button><button type="button" data-page="equipe" aria-pressed="false">♟ Gérant et équipe</button></nav><div class="shortcuts" id="quick"><button class="green3d" data-go="stockForm">Approvisionnement</button><button class="gold3d" data-go="expenseForm">Dépenses</button></div></div>
   <section id="page-scan" class="page">
     <h2>Scan direct — vente d'une bouteille</h2>
     <p class="hint">Le client paie d'abord ; le serveur dépose l'argent en caisse, puis scanne. Le scan déclare la vente ; ce n'est pas une preuve bancaire.</p>
@@ -128,8 +128,78 @@
         <button class="green3d">Ajouter au stock</button></form>
     </div>
   </section>
+  <section id="page-cuisine" class="page" hidden>
+    <h2>Cuisine &amp; Restauration</h2>
+    <p id="cuisineMessage" class="result" role="status" aria-live="polite"></p>
+    <form id="cuisineConfig" class="card form" hidden>
+      <h3>Activité de votre établissement</h3>
+      <label>Type de gestion<select name="mode"><option value="boissons">Boissons uniquement</option><option value="mixte">Boissons et restauration</option><option value="restauration">Restauration uniquement</option></select></label>
+      <button type="submit" class="gold3d">Enregistrer la configuration</button>
+      <p class="hint">Les données de chaque activité sont conservées lors d'un changement.</p>
+    </form>
+    <div id="cuisineContent" hidden>
+      <form id="cuisineSale" class="card form">
+        <h3>Vendre un plat</h3>
+        <label>Plat ou menu<select name="id" required></select></label>
+        <label>Nombre de portions<input name="portions" type="number" min="1" max="1000" step="1" value="1" required></label>
+        <label>Paiement déclaré<select name="paiement"><option value="especes">Espèces déposées</option><option value="wave">Wave (non vérifié)</option><option value="orange_money">Orange Money (non vérifié)</option><option value="mtn_money">MTN Money (non vérifié)</option></select></label>
+        <p id="cuisineSaleTotal" class="result" aria-live="polite"></p>
+        <button type="submit" class="green3d">Valider la vente</button>
+      </form>
+      <div id="cuisineManager" hidden>
+        <h3>Stock alimentaire</h3>
+        <div class="tableScroll"><table><thead><tr><th>Produit</th><th>Stock</th><th>Coût unitaire moyen</th><th>État</th></tr></thead><tbody id="cuisineStockRows"></tbody></table></div>
+        <div class="grid">
+          <form id="cuisineIngredient" class="card form">
+            <h3>Nouveau produit alimentaire</h3>
+            <label>Nom<input name="nom" placeholder="Poulet, poisson, attiéké…" maxlength="120" required></label>
+            <label>Unité<select name="unite"><option value="piece">Pièce</option><option value="kg">Kilogramme</option><option value="portion">Portion</option><option value="litre">Litre</option></select></label>
+            <label>Seuil d'alerte<input name="seuil" type="number" min="0" max="1000000" step="0.001" value="0" required></label>
+            <button type="submit" class="green3d">Ajouter le produit</button>
+          </form>
+          <form id="cuisineAchat" class="card form">
+            <h3>Approvisionnement</h3>
+            <label>Produit<select name="id" required></select></label>
+            <label>Quantité achetée<input name="quantite" type="number" min="0.001" step="0.001" max="1000000" required></label>
+            <label>Prix d'achat par unité (F CFA)<input name="cout" type="number" min="0" max="1000000000" step="1" required></label>
+            <button type="submit" class="green3d">Enregistrer l'achat</button>
+          </form>
+          <form id="cuisinePlat" class="card form">
+            <h3>Créer ou modifier un plat / menu</h3>
+            <label>Plat<select name="id"><option value="">Nouveau plat</option></select></label>
+            <label>Nom du plat<input name="nom" placeholder="Ex. poisson braisé + attiéké" maxlength="120" required></label>
+            <label>Prix d'une portion (F CFA)<input name="prix" type="number" min="1" max="1000000000" step="1" required></label>
+            <h4>Ingrédients pour une portion</h4>
+            <p class="hint">Indique uniquement les quantités utilisées. Exemple : 0,250 kg de porc.</p>
+            <div id="cuisineRecipeFields" class="cuisine-fields"></div>
+            <button type="submit" class="gold3d">Enregistrer le plat</button>
+          </form>
+          <form id="cuisinePerte" class="card form">
+            <h3>Perte ou produit avarié</h3>
+            <label>Produit<select name="id" required></select></label>
+            <label>Quantité perdue<input name="quantite" type="number" min="0.001" max="1000000" step="0.001" required></label>
+            <label>Motif<input name="motif" minlength="3" maxlength="160" required></label>
+            <button type="submit" class="gold3d">Déduire la perte</button>
+          </form>
+        </div>
+        <form id="cuisineInventory" class="card form">
+          <h3>Inventaire alimentaire</h3>
+          <label>Période<select name="periode"><option value="jour">Journalier</option><option value="semaine">Hebdomadaire</option><option value="mois">Mensuel</option></select></label>
+          <div id="cuisineCountFields" class="cuisine-fields"></div>
+          <p class="hint">L'inventaire enregistre les écarts sans modifier automatiquement le stock.</p>
+          <button class="gold3d" type="submit">Enregistrer le comptage</button>
+        </form>
+        <h3>Bilan cuisine du jour</h3>
+        <div class="card cuisine-totals" id="cuisineSummary"></div>
+        <details class="card"><summary>Mouvements récents du stock</summary><div id="cuisineMovements"></div></details>
+        <details class="card"><summary>Historique des inventaires</summary><div id="cuisineInventories"></div></details>
+      </div>
+      <h3>Ventes récentes de restauration</h3>
+      <div id="cuisineSales" class="card"></div>
+    </div>
+  </section>
   <section id="page-caisse" class="page" hidden><h2>Caisse centrale unique</h2><div class="card">
-    <strong id="cashToday">0 F</strong><p>Recettes déclarées aujourd'hui, par tous les serveurs.</p><small id="cashNote">Paiements mobiles : non vérifiés sans API de prestataire.</small>
+    <strong id="cashToday">0 F</strong><p>Recettes déclarées aujourd'hui : boissons et restauration, par tous les serveurs.</p><small id="cashNote">Paiements mobiles : non vérifiés sans API de prestataire.</small>
   </div></section>
   <section id="page-inventaire" class="page" hidden><h2>Comptage physique des boissons</h2>
     <p>Les quantités comptées sont consignées et les écarts signalés ; aucun stock n'est corrigé automatiquement.</p>
@@ -140,7 +210,7 @@
     </form>
   </section>
   <section id="page-rapports" class="page" hidden><h2>Ventes et bénéfices</h2>
-    <div class="card"><p>Chiffre d'affaires du jour : <b id="reportRevenue">0 F</b></p><p>Coût d'achat estimé du jour : <b id="reportCost">0 F</b></p><p>Bénéfice brut estimé du jour : <b id="reportGross">0 F</b></p><p>Charges enregistrées aujourd'hui : <b id="reportExpenses">0 F</b></p><p>Bénéfice net estimé du jour : <b id="reportNet">0 F</b></p></div>
+    <div class="card"><p>Chiffre d'affaires du jour : <b id="reportRevenue">0 F</b></p><p>Coût d'achat estimé du jour : <b id="reportCost">0 F</b></p><p>Bénéfice brut estimé du jour : <b id="reportGross">0 F</b></p><p>Charges enregistrées aujourd'hui : <b id="reportExpenses">0 F</b></p><p id="reportLossRow" hidden>Pertes alimentaires estimées : <b id="reportLoss">0 F</b></p><p>Bénéfice net estimé du jour : <b id="reportNet">0 F</b></p></div>
     <div id="expenseManager" class="card"><h3>Enregistrer une dépense</h3><form id="expenseForm" class="form"><label>Motif<input name="libelle" required></label><label>Montant FCFA<input name="montant" type="number" step="1" min="1" required></label><button class="green3d">Ajouter une dépense</button></form></div>
     <h3>Historique des ventes</h3><div id="salesList" class="card"></div>
   </section>
