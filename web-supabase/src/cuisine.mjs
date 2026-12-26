@@ -1,3 +1,5 @@
+import {cuisineProducts,matchCuisineProduct,cuisineProductAction} from './cuisine-products.mjs';
+
 // Les produits alimentaires conservent leurs unités ; les plats sont vendus
 // en portions. Tous les montants et débits réels sont calculés par PostgreSQL.
 export function mergeCuisineSummary(drinks={},cuisine={}){
@@ -18,7 +20,7 @@ export function mergeCuisineHistory(drinks=[],food=[]){
  .sort((a,b)=>new Date(b.cree_le)-new Date(a.cree_le)).slice(0,60);
 }
 export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,salesReady}){
- let pending=null,busy=false,epoch=0,current=null,renderedIngredients='';
+ let pending=null,busy=false,epoch=0,current=null,renderedIngredients='',renderedProducts='';
  const mode=()=>current?.mode||'boissons';
  const available=()=>current&&mode()!=='boissons';
  const owner=()=>state.role==='proprietaire';
@@ -41,10 +43,10 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   if(opts.some(x=>x.id===previous))select.value=previous;
  }
  function reset(){
-  epoch++;pending=null;busy=false;current=null;renderedIngredients='';
+  epoch++;pending=null;busy=false;current=null;renderedIngredients='';renderedProducts='';
   for(const f of forms){el(f).reset();el(f).querySelectorAll('button').forEach(b=>b.disabled=false);const feedback=el(f).querySelector('.cuisine-feedback');if(feedback)feedback.textContent='';}
   el('cuisineMessage').textContent='';el('cuisineContent').hidden=true;el('cuisineConfig').hidden=true;
-  for(const id of ['cuisineStockRows','cuisineSaleTotal','cuisineRecipeFields','cuisineCountFields','cuisineSummary','cuisineMovements','cuisineInventories','cuisineSales'])el(id).textContent='';
+  for(const id of ['cuisineProducts','cuisineStockRows','cuisineSaleTotal','cuisineRecipeFields','cuisineCountFields','cuisineSummary','cuisineMovements','cuisineInventories','cuisineSales'])el(id).textContent='';
   for(const f of ['cuisineSale','cuisineAchat','cuisinePerte','cuisinePlat'])el(f).elements.id.innerHTML='';
   $('[data-page="cuisine"]').hidden=true;
  }
@@ -75,6 +77,39 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   for(const input of el('cuisineRecipeFields').querySelectorAll('input'))input.value=p?.recette?.[input.name]??'';
   f.elements.nom.value=p?.nom||'';f.elements.prix.value=p?.prix||'';
  }
+ function productPhoto(product){
+  return product?'<span class="cuisine-photo cuisine-photo-'+product.key+'" aria-hidden="true"></span>':'';
+ }
+ function renderProducts(ingredients){
+  const signature=JSON.stringify([owner(),ingredients.map(i=>[i.id,i.nom])]);
+  if(signature===renderedProducts)return;
+  renderedProducts=signature;
+  const labels={create:'Ajouter',purchase:'Approvisionner',choose:'Choisir la référence',unavailable:'À créer par le propriétaire'};
+  el('cuisineProducts').innerHTML=cuisineProducts.map(p=>{
+   const action=cuisineProductAction(p.key,ingredients,owner());
+   return '<button type="button" class="cuisine-product" data-product="'+p.key+'"'+(action.kind==='unavailable'?' disabled':'')+'>'+productPhoto(p)+'<strong>'+esc(p.name)+'</strong><small>'+labels[action.kind]+'</small></button>';
+  }).join('');
+ }
+ function selectProduct(key){
+  if(!available()||!manager()||busy)return;
+  const action=cuisineProductAction(key,current.ingredients||[],owner());
+  if(action.kind==='unavailable')return;
+  if(action.kind==='create'){
+   const form=el('cuisineIngredient');
+   form.elements.nom.value=action.product.name;
+   form.elements.unite.value=action.product.unit;
+   form.scrollIntoView({block:'start'});form.elements.nom.focus({preventScroll:true});
+   notifyForm(form,'Vérifiez l’unité et le seuil avant d’ajouter le produit.');
+   return;
+  }
+  const form=el('cuisineAchat');
+  const next=action.kind==='purchase'?action.ingredient.id:'';
+  if(form.elements.id.value!==next){form.elements.quantite.value='';form.elements.cout.value='';}
+  form.elements.id.value=next;
+  form.scrollIntoView({block:'start'});
+  (action.kind==='purchase'?form.elements.quantite:form.elements.id).focus({preventScroll:true});
+  notifyForm(form,action.kind==='choose'?'Plusieurs références correspondent : sélectionnez le produit exact.':'Saisissez la quantité achetée et le prix par unité.');
+ }
  function render(snapshot){
   current=snapshot;syncNav();
   el('cuisineConfig').hidden=!current||!owner();
@@ -88,10 +123,11 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   options(el('cuisineSale').elements.id,plats.map(p=>({id:p.id,label:p.nom})),'Choisir un plat');
   updatePreview();
   if(manager()){
+   renderProducts(ing);
    const opts=ing.map(i=>({id:i.id,label:i.nom+' ('+unit(i.unite)+')'}));
    for(const f of ['cuisineAchat','cuisinePerte'])options(el(f).elements.id,opts,'Choisir un produit');
    options(el('cuisinePlat').elements.id,plats.map(p=>({id:p.id,label:p.nom})),'Nouveau plat');
-   el('cuisineStockRows').innerHTML=ing.length?ing.map(i=>'<tr><td>'+esc(i.nom)+'</td><td>'+qty(i.stock)+' '+esc(unit(i.unite))+'</td><td>'+money(i.cout)+'</td><td class="'+(Number(i.stock)<=Number(i.seuil)?'cuisine-alert':'')+'">'+(Number(i.stock)<=Number(i.seuil)?'Stock faible':'Disponible')+'</td></tr>').join(''):'<tr><td colspan="4">Aucun produit alimentaire enregistré.</td></tr>';
+   el('cuisineStockRows').innerHTML=ing.length?ing.map(i=>'<tr><td><span class="cuisine-stock-name">'+productPhoto(matchCuisineProduct(i.nom))+esc(i.nom)+'</span></td><td>'+qty(i.stock)+' '+esc(unit(i.unite))+'</td><td>'+money(i.cout)+'</td><td class="'+(Number(i.stock)<=Number(i.seuil)?'cuisine-alert':'')+'">'+(Number(i.stock)<=Number(i.seuil)?'Stock faible':'Disponible')+'</td></tr>').join(''):'<tr><td colspan="4">Aucun produit alimentaire enregistré.</td></tr>';
    // Conserver les saisies pendant les rafraîchissements automatiques.
    const signature=JSON.stringify(ing.map(i=>[i.id,i.nom,i.unite]));
    if(signature!==renderedIngredients){
@@ -127,6 +163,10 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   finally{if(context===epoch){busy=false;form.querySelector('button[type=submit]').disabled=false;updatePreview();}}
  }
  function bind(){
+  el('cuisineProducts').addEventListener('click',e=>{
+   const button=e.target.closest('button[data-product]');
+   if(button&&!button.disabled)selectProduct(button.dataset.product);
+  });
   for(const id of forms){
    const feedback=document.createElement('p');feedback.className='result cuisine-feedback';
    feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');

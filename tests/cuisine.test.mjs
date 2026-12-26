@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {mergeCuisineSummary,cuisineSalePreview,mergeCuisineHistory} from '../web-supabase/src/cuisine.mjs';
+import {cuisineProducts,matchCuisineProduct,cuisineProductAction} from '../web-supabase/src/cuisine-products.mjs';
 test('partage de la caisse existante, sans doubler les recettes',()=>{
  const result=mergeCuisineSummary({nombreVentes:3,recettes:2000,beneficeBrut:500,beneficeNetEstime:300,caisse:5000,mobileNonVerifie:1000,stock:23},{stats:{nombreVentes:2,recettes:3000,beneficeBrut:1200,pertes:100}});
  assert.deepEqual(result,{nombreVentes:5,recettes:5000,beneficeBrut:1700,beneficeNetEstime:1400,pertesCuisine:100,caisse:5000,mobileNonVerifie:1000,stock:23});
@@ -32,4 +33,31 @@ test('interface isolée avec configuration et vente',()=>{
  for(const id of ['cuisineConfig','cuisineSale','cuisineIngredient','cuisineAchat','cuisinePlat','cuisinePerte','cuisineInventory'])assert.match(html,new RegExp('id="'+id+'"'));
  assert.match(js,/client\.rpc\('mp_cuisine'/);
  assert.match(js,/mergeCuisineSummary/);
+});
+test('six photos légères et distinctes avec leurs intitulés et unités',()=>{
+ assert.deepEqual(cuisineProducts.map(p=>p.key),['poulet','attieke','frites','alloco','poisson','porc']);
+ assert.deepEqual(cuisineProducts.map(p=>p.unit),['piece','kg','portion','portion','piece','kg']);
+ const css=readFileSync(new URL('../web-supabase/src/style.css',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../web-supabase/index.html',import.meta.url),'utf8');
+ assert.match(html,/id="cuisineProducts"/);
+ for(const p of cuisineProducts)assert.match(css,new RegExp('cuisine-photo-'+p.key+'\\{background-position:'));
+ const asset=readFileSync(new URL('../web-supabase/public/cuisine/ingredients.webp',import.meta.url));
+ assert.equal(asset.toString('ascii',8,12),'WEBP');
+ assert.ok(asset.length<150000);
+});
+test('reconnaissance des noms locaux, sans confondre une recette et un ingrédient',()=>{
+ for(const [name,key] of [['ATTIEKE','attieke'],['Aloco','alloco'],['Frite de pomme de terre','frites'],['Un morceau de porc frais','porc'],['Poulet entier','poulet'],['  Poisson frais  ','poisson']])assert.equal(matchCuisineProduct(name)?.key,key);
+ assert.equal(matchCuisineProduct('Poisson braisé + alloco'),null);
+ assert.equal(matchCuisineProduct('Huile'),null);
+});
+test('les raccourcis respectent les droits et les références existantes',()=>{
+ const chicken={id:'1',nom:'Poulet entier',unite:'kg',stock:9};
+ const another={id:'2',nom:'Poulet frais',unite:'piece',stock:2};
+ assert.equal(cuisineProductAction('poulet',[],true).kind,'create');
+ assert.equal(cuisineProductAction('poulet',[],false).kind,'unavailable');
+ assert.deepEqual(cuisineProductAction('poulet',[chicken],false).ingredient,chicken);
+ assert.equal(cuisineProductAction('poulet',[chicken,another],true).kind,'choose');
+ assert.equal(cuisineProductAction('inconnu',[chicken],true).kind,'unavailable');
+ assert.equal(chicken.stock,9);
+ assert.equal(chicken.unite,'kg');
 });
