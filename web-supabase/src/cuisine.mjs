@@ -26,6 +26,11 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
  const forms=['cuisineConfig','cuisineSale','cuisineIngredient','cuisineAchat','cuisinePlat','cuisinePerte','cuisineInventory'];
  const el=id=>$('#'+id);
  const notify=(message,bad=false)=>{el('cuisineMessage').textContent=message;el('cuisineMessage').classList.toggle('bad',bad)};
+ const notifyForm=(form,message,bad=false)=>{
+  notify(message,bad);
+  const feedback=form.querySelector('.cuisine-feedback');
+  if(feedback){feedback.textContent=message;feedback.classList.toggle('bad',bad);}
+ };
  const qty=x=>new Intl.NumberFormat('fr-FR',{maximumFractionDigits:3}).format(Number(x)||0);
  const when=x=>new Date(x).toLocaleString('fr-FR',{timeZone:'Africa/Abidjan'});
  const unit=x=>({piece:'pièce',portion:'portion',kg:'kg',litre:'L'}[x]||x);
@@ -37,7 +42,7 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
  }
  function reset(){
   epoch++;pending=null;busy=false;current=null;renderedIngredients='';
-  for(const f of forms){el(f).reset();el(f).querySelectorAll('button').forEach(b=>b.disabled=false);}
+  for(const f of forms){el(f).reset();el(f).querySelectorAll('button').forEach(b=>b.disabled=false);const feedback=el(f).querySelector('.cuisine-feedback');if(feedback)feedback.textContent='';}
   el('cuisineMessage').textContent='';el('cuisineContent').hidden=true;el('cuisineConfig').hidden=true;
   for(const id of ['cuisineStockRows','cuisineSaleTotal','cuisineRecipeFields','cuisineCountFields','cuisineSummary','cuisineMovements','cuisineInventories','cuisineSales'])el(id).textContent='';
   for(const f of ['cuisineSale','cuisineAchat','cuisinePerte','cuisinePlat'])el(f).elements.id.innerHTML='';
@@ -61,7 +66,7 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   b.textContent=real?'Valider la vente':'Simuler la vente (sans débit)';
   try{
    const total=cuisineSalePreview(p,f.elements.portions.value);
-   el('cuisineSaleTotal').textContent=(real?'Total : ':'Total test : ')+money(total)+' · '+p.disponible+' portion(s) disponibles';
+   el('cuisineSaleTotal').textContent=money(p.prix)+' / portion · '+(real?'Total : ':'Total test : ')+money(total)+' · '+p.disponible+' portion(s) disponibles';
    b.disabled=busy||!current?.actif;
   }catch(e){el('cuisineSaleTotal').textContent=f.elements.id.value?e.message:'Choisis un plat disponible.';b.disabled=busy||!pending;}
  }
@@ -80,7 +85,7 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   if(!available())return;
   const ing=current.ingredients||[],plats=current.plats||[];
   el('cuisineManager').hidden=!manager();el('cuisineIngredient').hidden=!owner();el('cuisinePlat').hidden=!owner();
-  options(el('cuisineSale').elements.id,plats.map(p=>({id:p.id,label:p.nom+' — '+money(p.prix)+' ('+p.disponible+' disponibles)'})),'Choisir un plat');
+  options(el('cuisineSale').elements.id,plats.map(p=>({id:p.id,label:p.nom})),'Choisir un plat');
   updatePreview();
   if(manager()){
    const opts=ing.map(i=>({id:i.id,label:i.nom+' ('+unit(i.unite)+')'}));
@@ -107,31 +112,36 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
  }
  async function submit(form,action,payload,success){
   if(busy||!state.tenant)return;
-  if(!current?.actif)return notify('Licence inactive.',true);
+  if(!current?.actif)return notifyForm(form,'Licence inactive.',true);
   const context=epoch,tenant=state.tenant;
-  busy=true;form.querySelector('button[type=submit]').disabled=true;notify('Enregistrement en cours…');
+  busy=true;form.querySelector('button[type=submit]').disabled=true;notifyForm(form,'Enregistrement en cours…');
   try{
    const result=await rpc('mp_cuisine',{p_maquis:tenant,p_action:action,p_data:payload});
    if(context!==epoch||tenant!==state.tenant)return;
-   notify(typeof success==='function'?success(result):success);
+   notifyForm(form,typeof success==='function'?success(result):success);
    if(action==='vendre')pending=null;
    if(!['configurer','vendre'].includes(action))form.reset();
    if(action==='plat')recipeFields();
    await refresh();
-  }catch(e){if(context===epoch){if(action==='vendre'&&/^(P0001|22|23|42501)/.test(e.code||''))pending=null;notify(errorText(e),true);}}
+  }catch(e){if(context===epoch){if(action==='vendre'&&/^(P0001|22|23|42501)/.test(e.code||''))pending=null;notifyForm(form,errorText(e),true);}}
   finally{if(context===epoch){busy=false;form.querySelector('button[type=submit]').disabled=false;updatePreview();}}
  }
  function bind(){
+  for(const id of forms){
+   const feedback=document.createElement('p');feedback.className='result cuisine-feedback';
+   feedback.setAttribute('role','status');feedback.setAttribute('aria-live','polite');
+   el(id).append(feedback);
+  }
   const f=el('cuisineSale');
   f.addEventListener('input',updatePreview);
   f.onsubmit=e=>{
    e.preventDefault();if(busy||!available())return;
    const d=data(f),p=current.plats.find(x=>x.id===d.id);
    const key=JSON.stringify(d);
-   if(pending&&pending.key!==key)return notify('Une vente reste à confirmer. Resaisis les mêmes paramètres avant une nouvelle vente.',true);
+   if(pending&&pending.key!==key)return notifyForm(f,'Une vente reste à confirmer. Resaisis les mêmes paramètres avant une nouvelle vente.',true);
    if(!pending){
-    let total;try{total=cuisineSalePreview(p,d.portions);}catch(e){return notify(e.message,true);}
-    if(!salesReady||!current.ventes_actives)return notify('TEST : '+p.nom+' × '+d.portions+' — '+money(total)+'. Aucun stock ni aucune recette modifiés.');
+    let total;try{total=cuisineSalePreview(p,d.portions);}catch(e){return notifyForm(f,e.message,true);}
+    if(!salesReady||!current.ventes_actives)return notifyForm(f,'TEST : '+p.nom+' × '+d.portions+' — '+money(total)+'. Aucun stock ni aucune recette modifiés.');
     if(!window.confirm('Confirmer '+d.portions+' portion(s) de '+p.nom+' pour '+money(total)+' ?'))return;
     pending={key,operation:crypto.randomUUID(),prix:p.prix};
    }
@@ -145,13 +155,13 @@ export function initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,sa
   el('cuisinePlat').onsubmit=e=>{
    e.preventDefault();const f=e.currentTarget,d=data(f),recette={};
    for(const input of el('cuisineRecipeFields').querySelectorAll('input'))if(input.value!==''&&Number(input.value)>0)recette[input.name]=input.value;
-   if(!Object.keys(recette).length)return notify('Ajoute au moins un ingrédient à la recette.',true);
+   if(!Object.keys(recette).length)return notifyForm(f,'Ajoute au moins un ingrédient à la recette.',true);
    void submit(f,'plat',{id:d.id,nom:d.nom,prix:d.prix,recette},'Plat enregistré.');
   };
   el('cuisineInventory').onsubmit=e=>{
    e.preventDefault();const f=e.currentTarget,comptages={};
    for(const input of el('cuisineCountFields').querySelectorAll('input'))if(input.value!=='')comptages[input.name]=input.value;
-   if(!Object.keys(comptages).length)return notify('Saisis au moins un comptage physique.',true);
+   if(!Object.keys(comptages).length)return notifyForm(f,'Saisis au moins un comptage physique.',true);
    void submit(f,'inventaire',{periode:f.elements.periode.value,comptages},'Inventaire enregistré ; stock inchangé.');
   };
  }

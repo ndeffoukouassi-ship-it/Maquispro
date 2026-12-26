@@ -526,3 +526,6 @@ body > header,body > main,body > footer{
 #page-cuisine .cuisine-totals{display:flex;gap:16px;flex-wrap:wrap}
 #page-cuisine summary{cursor:pointer;font-weight:750;color:#07553c}
 #page-cuisine .cuisine-alert{color:#a92324;font-weight:750}
+
+#page-cuisine .cuisine-feedback{margin:0;overflow-wrap:anywhere}
+#page-cuisine .cuisine-feedback:empty{display:none}
