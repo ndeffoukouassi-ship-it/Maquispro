@@ -5,7 +5,10 @@ export const cuisineProducts=[
  {key:'frites',name:'Frites de pomme de terre',unit:'portion',aliases:['frite de pomme de terre','frites','frite','frites de pommes de terre','frite de pommes de terre','pommes de terre frites']},
  {key:'alloco',name:'Alloco',unit:'portion',aliases:['aloco','alloko','bananes plantains frites','plantains frits']},
  {key:'poisson',name:'Poisson',unit:'piece',aliases:['poisson entier','poisson frais','poisson cru']},
- {key:'porc',name:'Porc frais',unit:'kg',aliases:['porc','morceau de porc frais','un morceau de porc frais','viande de porc fraîche','viande de porc','porc cru']}
+ {key:'porc',name:'Porc frais',unit:'kg',aliases:['porc','morceau de porc frais','un morceau de porc frais','viande de porc fraîche','viande de porc','porc cru']},
+ {key:'salade',name:'Salade',unit:'portion',aliases:['salade verte','salade fraîche','laitue']},
+ {key:'brochettes',name:'Brochettes',unit:'piece',aliases:['brochette','brochette de viande','brochettes de viande','brochette de bœuf','brochettes de bœuf','brochette de boeuf','brochettes de boeuf','brochette de poulet','brochettes de poulet','brochette de porc','brochettes de porc']},
+ {key:'gesiers',name:'Gésiers (zisié)',unit:'kg',aliases:['gésier','gésiers','gésier de poulet','gésiers de poulet','zisié','zisiés','zizié','ziziés']}
 ];
 export function normalizeCuisineProduct(name){
  return String(name??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();

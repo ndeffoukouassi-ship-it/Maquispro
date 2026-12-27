@@ -34,9 +34,9 @@ test('interface isolée avec configuration et vente',()=>{
  assert.match(js,/client\.rpc\('mp_cuisine'/);
  assert.match(js,/mergeCuisineSummary/);
 });
-test('six photos légères et distinctes avec leurs intitulés et unités',()=>{
- assert.deepEqual(cuisineProducts.map(p=>p.key),['poulet','attieke','frites','alloco','poisson','porc']);
- assert.deepEqual(cuisineProducts.map(p=>p.unit),['piece','kg','portion','portion','piece','kg']);
+test('neuf photos légères et distinctes avec leurs intitulés et unités',()=>{
+ assert.deepEqual(cuisineProducts.map(p=>p.key),['poulet','attieke','frites','alloco','poisson','porc','salade','brochettes','gesiers']);
+ assert.deepEqual(cuisineProducts.map(p=>p.unit),['piece','kg','portion','portion','piece','kg','portion','piece','kg']);
  const css=readFileSync(new URL('../web-supabase/src/style.css',import.meta.url),'utf8');
  const html=readFileSync(new URL('../web-supabase/index.html',import.meta.url),'utf8');
  assert.match(html,/id="cuisineProducts"/);
@@ -44,9 +44,12 @@ test('six photos légères et distinctes avec leurs intitulés et unités',()=>{
  const asset=readFileSync(new URL('../web-supabase/public/cuisine/ingredients.webp',import.meta.url));
  assert.equal(asset.toString('ascii',8,12),'WEBP');
  assert.ok(asset.length<150000);
+ const extra=readFileSync(new URL('../web-supabase/public/cuisine/ingredients-complement.webp',import.meta.url));
+ assert.equal(extra.toString('ascii',8,12),'WEBP');
+ assert.ok(extra.length<150000);
 });
 test('reconnaissance des noms locaux, sans confondre une recette et un ingrédient',()=>{
- for(const [name,key] of [['ATTIEKE','attieke'],['Aloco','alloco'],['Frite de pomme de terre','frites'],['Un morceau de porc frais','porc'],['Poulet entier','poulet'],['  Poisson frais  ','poisson']])assert.equal(matchCuisineProduct(name)?.key,key);
+ for(const [name,key] of [['ATTIEKE','attieke'],['Aloco','alloco'],['Frite de pomme de terre','frites'],['Un morceau de porc frais','porc'],['Poulet entier','poulet'],['  Poisson frais  ','poisson'],['Salade verte','salade'],['Brochette','brochettes'],['Brochettes de bœuf','brochettes'],['Gésier de poulet','gesiers'],['Zisié','gesiers'],['ZIZIE','gesiers']])assert.equal(matchCuisineProduct(name)?.key,key);
  assert.equal(matchCuisineProduct('Poisson braisé + alloco'),null);
  assert.equal(matchCuisineProduct('Huile'),null);
 });
@@ -60,4 +63,14 @@ test('les raccourcis respectent les droits et les références existantes',()=>{
  assert.equal(cuisineProductAction('inconnu',[chicken],true).kind,'unavailable');
  assert.equal(chicken.stock,9);
  assert.equal(chicken.unite,'kg');
+});
+
+test('les nouveaux produits suivent le même parcours sans créer de stock automatiquement',()=>{
+ for(const [key,name] of [['salade','Laitue'],['brochettes','Brochette'],['gesiers','Zisié']]){
+  const entry={id:key,nom:name,stock:5,unite:'piece'};
+  assert.equal(cuisineProductAction(key,[],true).kind,'create');
+  assert.equal(cuisineProductAction(key,[],false).kind,'unavailable');
+  assert.deepEqual(cuisineProductAction(key,[entry],false).ingredient,entry);
+  assert.equal(entry.stock,5);
+ }
 });

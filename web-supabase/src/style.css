@@ -544,6 +544,9 @@ body > header,body > main,body > footer{
 #page-cuisine .cuisine-photo-alloco{background-position:0 100%}
 #page-cuisine .cuisine-photo-poisson{background-position:50% 100%}
 #page-cuisine .cuisine-photo-porc{background-position:100% 100%}
+#page-cuisine .cuisine-photo-salade{background-position:0 50%;background-image:url('/cuisine/ingredients-complement.webp');background-size:300% 100%}
+#page-cuisine .cuisine-photo-brochettes{background-position:50% 50%;background-image:url('/cuisine/ingredients-complement.webp');background-size:300% 100%}
+#page-cuisine .cuisine-photo-gesiers{background-position:100% 50%;background-image:url('/cuisine/ingredients-complement.webp');background-size:300% 100%}
 #page-cuisine .cuisine-stock-name{display:flex;align-items:center;gap:8px;min-width:125px}
 #page-cuisine .cuisine-stock-name .cuisine-photo{width:44px}
 @media(max-width:600px){#page-cuisine .cuisine-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#page-cuisine .cuisine-product{padding:7px}}
