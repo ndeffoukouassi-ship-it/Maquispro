@@ -6,7 +6,7 @@ import {emailRateLimit,authMessage,waitLabel,EMAIL_RETRY_MINUTES,EMAIL_LIMIT_MIN
 import { labelSaleSimulation } from './label-sale-test.mjs';
 import { matchLabelText } from './label-matching.mjs';
 import { recognizeLabelImage } from './label-ocr.mjs';
-import { credentialsFromCode } from './server-code.mjs';
+import { credentialsFromCode, credentialsFromCommercialCode } from './server-code.mjs';
 import {initCuisine,mergeCuisineSummary,mergeCuisineHistory} from './cuisine.mjs';
 import './style.css';
 import './direction.css';
@@ -50,6 +50,8 @@ function errorText(e){
 }
 
 const emailCooldownKey='maquispro-auth-emails-next-at-v1';
+let codeLoginRole='maquis';
+let newCommercialCode='';
 let emailSending=false;
 let emailCooldownTimer=null;
 // Un seul délai côté appareil pour l'inscription, la confirmation et le mot de passe.
@@ -141,6 +143,7 @@ function resetUI(){
   $('#terrain').hidden=true;
   for(const id of ['terrainResult','managerSecret','staffResult','ledger','effectif','nombre','total'])$('#'+id).textContent='';
   $('#dossier').reset();$('#staff').reset();$('#activateForm').reset();
+  newCommercialCode='';$('#copyCommercialCode').hidden=true;
 
   $('#page-catalogue').hidden=true;
   $('#globalCatalogueEditor').hidden=true;
@@ -460,7 +463,7 @@ async function enterTenant(maquisId){
 async function enterAfterAuth(user){
   resetUI();state.user=user;$('#loginForm').elements.password.value='';
   $('#logout').hidden=false;
-  $('#changePassword').hidden=user.app_metadata?.mp_code_server===true||user.app_metadata?.mp_code_manager===true;
+  $('#changePassword').hidden=user.app_metadata?.mp_code_server===true||user.app_metadata?.mp_code_manager===true||user.app_metadata?.mp_code_commercial===true;
   $('#passwordRecoveryPanel').hidden=true;
   state.recoveryMode=false;
   state.admin=await rpc('mp_est_admin_igc')===true;
@@ -668,7 +671,23 @@ function bind(){
       $('#'+b.dataset.access).hidden=b.dataset.access!==button.dataset.access;
     }
     $('#emailTitle').textContent=button.textContent;
+    if(button.dataset.access==='serverCodeLoginForm'){
+      codeLoginRole=button.dataset.codeRole==='commercial'?'commercial':'maquis';
+      $('#serverCodeLoginForm').reset();
+      $('#codeLoginTitle').textContent=codeLoginRole==='commercial'?'Commercial · Code personnel':'Gérant ou serveur · Code personnel';
+      $('#legacyCommercialAccess').hidden=codeLoginRole!=='commercial';
+    }
     $('#'+button.dataset.access).scrollIntoView({block:'nearest'});
+  };
+  $('#legacyCommercialAccess').onclick=()=>{
+    $('#serverCodeLoginForm').reset();$('#serverCodeLoginForm').hidden=true;
+    $('#emailAccess').hidden=false;$('#emailTitle').textContent='Ancien compte commercial';
+    $('#emailAccess').scrollIntoView({block:'nearest'});
+  };
+  $('#copyCommercialCode').onclick=async()=>{
+    if(!state.admin||!newCommercialCode)return;
+    try{await navigator.clipboard.writeText(newCommercialCode);status('Code copié. Transmettez-le uniquement au commercial.');}
+    catch{status('Copiez le code affiché et transmettez-le en privé.');}
   };
   $('#newDossier').onclick=()=>{
     const f=$('#dossier');f.hidden=!f.hidden;
@@ -728,12 +747,19 @@ function bind(){
       button.disabled=true;
       try{
         const body=manager?{action:'gerant',maquis:state.tenant}:Object.fromEntries(new FormData(el));
-        if(id==='dossier'){body.tel=phone(body.tel);body.action='dossier';}
+        if(id==='dossier'||id==='staff')body.tel=phone(body.tel);
+        if(id==='dossier')body.action='dossier';
+        if(id==='staff'){newCommercialCode='';$('#copyCommercialCode').hidden=true;}
         out.textContent='Création en cours…';
         const result=await equipe(body);
         if(gen!==state.generation)return;
         if(!manager)el.reset();
-        out.textContent=result.code?'Code gérant à transmettre en privé (affiché une seule fois) · '+result.code:'Invitation envoyée par e-mail.';
+        if(id==='staff'){
+          if(!result.code)throw Error('Code non retourné. Actualisez MaquisPro avant de réessayer.');
+          newCommercialCode=result.code;
+          out.textContent='Compte commercial créé. Code à transmettre en privé : '+result.code;
+          $('#copyCommercialCode').hidden=false;
+        }else out.textContent=result.code?'Code gérant à transmettre en privé (affiché une seule fois) · '+result.code:'Compte créé.';
         if(manager)await loadCurrentManager();
         if(state.admin)await loadAdminClients();
       }catch(err){if(gen===state.generation)out.textContent=errorText(err);}
@@ -745,17 +771,27 @@ function bind(){
     e.preventDefault();
     if(!configured||!backendReady)return status('Service indisponible.',true);
     const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
+    let signedIn=false;
+    const commercial=codeLoginRole==='commercial';
     try{
-      const credentials=await credentialsFromCode(form.elements.code.value);
+      const credentials=await (commercial?credentialsFromCommercialCode:credentialsFromCode)(form.elements.code.value);
       const {data,error}=await client.auth.signInWithPassword(credentials);
-      if(error||!data.user||(data.user.app_metadata?.mp_code_server!==true&&data.user.app_metadata?.mp_code_manager!==true))throw Error('Code personnel invalide ou désactivé.');
+      if(error||!data.user)throw Error('Code personnel invalide ou désactivé.');
+      signedIn=true;
+      const meta=data.user.app_metadata;
+      if(commercial?meta?.mp_code_commercial!==true:(meta?.mp_code_server!==true&&meta?.mp_code_manager!==true))throw Error('Code personnel invalide ou désactivé.');
+      if(commercial){
+        const {data:member,error:memberError}=await client.from('mp_commerciaux').select('user_id').eq('user_id',data.user.id).eq('actif',true).maybeSingle();
+        if(memberError||!member)throw Error('Ce compte commercial est désactivé ou indisponible.');
+      }
       sessionStorage.removeItem('mp_tenant');$('#tenantId').value='';
       await enterAfterAuth(data.user);
-      if(!state.myMaquis.some(m=>['serveur','gerant'].includes(m.role))){
-        await client.auth.signOut();throw Error('Ce code ne donne plus accès au maquis.');
-      }
+      if(commercial?$('#terrain').hidden:!state.myMaquis.some(m=>['serveur','gerant'].includes(m.role)))throw Error('Ce code ne donne plus accès à cet espace.');
       form.reset();
-    }catch(error){status(errorText(error),true);}
+    }catch(error){
+      if(signedIn)await client.auth.signOut();
+      status(errorText(error),true);
+    }
     finally{button.disabled=false;}
   };
   $('#refreshServerCodes').onclick=()=>void loadServerCodes();

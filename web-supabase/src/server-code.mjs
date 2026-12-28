@@ -15,3 +15,10 @@ export async function credentialsFromCode(value){
   const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
   return {email:'s.'+hash.slice(0,40)+'@serveurs.maquispro.example',password:'Mp!'+code+'7a'};
 }
+
+export async function credentialsFromCommercialCode(value){
+  const code=normalizeServerCode(value);
+  const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('maquispro-commercial-v1:'+code));
+  const hash=Array.from(new Uint8Array(digest),b=>b.toString(16).padStart(2,'0')).join('');
+  return {email:'c.'+hash.slice(0,40)+'@commerciaux.maquispro.example',password:'Mc!'+code+'7a'};
+}

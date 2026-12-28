@@ -1,5 +1,5 @@
 import {createClient} from 'npm:@supabase/supabase-js@2.95.0';
-import {generateServerCode,credentialsFromCode} from './credentials.mjs';
+import {generateServerCode,credentialsFromCode,credentialsFromCommercialCode} from './credentials.mjs';
 const origin='https://maquispro-igc-supabase.onrender.com';
 const cors={'Access-Control-Allow-Origin':origin,'Access-Control-Allow-Headers':'authorization, apikey, x-client-info, content-type','Access-Control-Allow-Methods':'POST, OPTIONS','Cache-Control':'no-store','Vary':'Origin'};
 const response=(body,status=200)=>new Response(JSON.stringify(body),{status,headers:{...cors,'Content-Type':'application/json'}});
@@ -26,13 +26,19 @@ Deno.serve(async req=>{
     const nom=field('nom');
     if(action==='commercial'){
       if(direction!==true)return response({error:'Direction requise.'},403);
-      const email=field('email').toLowerCase();
-      if(!nom||!email.includes('@'))return response({error:'Identité incorrecte.'},400);
-      const {data,error}=await admin.auth.admin.inviteUserByEmail(email,{redirectTo:origin});
-      if(error||!data.user)return response({error:'Invitation impossible. Vérifiez l’adresse ou le compte existant.'},400);
-      const link=await admin.from('mp_commerciaux').insert({user_id:data.user.id,nom});
-      if(link.error){await admin.auth.admin.deleteUser(data.user.id);throw Error();}
-      return response({ok:true});
+      const prenom=field('prenom'),tel=field('tel');
+      if(!nom||!prenom||!/^225[0-9]{10}$/.test(tel))return response({error:'Saisissez le nom, le prénom et les 10 chiffres du téléphone ivoirien.'},400);
+      const code=generateServerCode();
+      const credentials=await credentialsFromCommercialCode(code);
+      const {data,error}=await admin.auth.admin.createUser({...credentials,email_confirm:true,app_metadata:{mp_code_commercial:true}});
+      if(error||!data.user)return response({error:'Création du compte impossible. Réessayez.'},500);
+      const link=await admin.from('mp_commerciaux').insert({user_id:data.user.id,nom:nom+' '+prenom,telephone:tel});
+      if(link.error){
+        await admin.auth.admin.deleteUser(data.user.id);
+        if(link.error.code==='23505')return response({error:'Un commercial utilise déjà ce numéro de téléphone.'},409);
+        throw Error();
+      }
+      return response({ok:true,code});
     }
     if(direction!==false)return response({error:'Création réservée aux commerciaux.'},403);
     const managerOnly=action==='gerant';

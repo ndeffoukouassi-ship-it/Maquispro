@@ -20,17 +20,18 @@
   <p>Choisissez votre profil</p>
 <nav class="tiles" aria-label="Profils">
 <button type="button" data-access="ownerAccess">Propriétaire</button>
-<button type="button" data-access="serverCodeLoginForm">Gérant / Serveur</button>
-<button type="button" data-access="emailAccess">Commercial</button>
+<button type="button" data-access="serverCodeLoginForm" data-code-role="maquis">Gérant / Serveur</button>
+<button type="button" data-access="serverCodeLoginForm" data-code-role="commercial">Commercial</button>
 <button type="button" data-access="emailAccess">Direction IGC</button>
 </nav></div>
 <div class="desktopWelcome"><img src="/logo.svg" alt=""><strong>MaquisPro</strong><span>Choisissez votre profil pour vous connecter.</span></div>
 <form hidden id="ownerAccess" class="form card"><h3>Propriétaire</h3><label>Téléphone ivoirien<input name="tel" type="tel" autocomplete="username" placeholder="+225 07 00 00 00 00" required></label><label>Mot de passe<input name="password" type="password" autocomplete="current-password" required></label><button class="gold3d">Ouvrir mes maquis</button></form>
   <form hidden id="serverCodeLoginForm" class="form card">
-    <h3>Gérant ou serveur · Code personnel</h3>
+    <h3 id="codeLoginTitle">Code personnel</h3>
     <label>Code personnel<input id="serverLoginCode" name="code" type="password" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX" maxlength="20" required></label>
     <button class="green3d" type="submit">Se connecter avec mon code</button>
     <p class="hint">Saisissez le code remis à la création du compte. Aucun e-mail nécessaire.</p>
+    <button hidden id="legacyCommercialAccess" type="button" class="minor">Ancien compte commercial : connexion par e-mail</button>
   </form>
   <div id="emailAccess" hidden><h3 id="emailTitle">Connexion par e-mail</h3><form id="loginForm" class="form">
     <input type="hidden" id="tenantId" name="tenant">
@@ -314,9 +315,9 @@
 <button data-section="tarifs">Abonnements</button>
 </nav></div>
 <button hidden type="button" id="closeSection" class="minor">← Retour au tableau de bord</button>
-  <form class="card form" id="staff" hidden><h3>Inviter un commercial</h3>
+  <form class="card form" id="staff" hidden><h3>Créer un commercial</h3>
 <input type="hidden" name="action" value="commercial">
-<label>Nom et prénom<input name="nom" maxlength="80" required></label><label>E-mail professionnel<input type="email" name="email" maxlength="80" required></label><button class="green3d">Envoyer l’invitation</button><output id="staffResult"></output></form>
+<label>Nom<input name="nom" maxlength="80" autocomplete="family-name" required></label><label>Prénom<input name="prenom" maxlength="80" autocomplete="given-name" required></label><label>Téléphone ivoirien<input type="tel" name="tel" autocomplete="tel" placeholder="+225 07 00 00 00 00" required></label><button class="green3d" type="submit">Créer le compte et son code</button><output id="staffResult" aria-live="polite"></output><button hidden class="minor" type="button" id="copyCommercialCode">Copier le code commercial</button><p class="hint">Transmettez le code uniquement au commercial. Aucun e-mail ni SMS n’est envoyé.</p></form>
 <div class="admin-pricing" id="tarifs" hidden>
     <span>Abonnement mensuel <b>5 000 F CFA</b></span>
     <span>Abonnement annuel <b>50 000 F CFA</b></span>

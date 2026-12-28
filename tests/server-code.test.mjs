@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {generateServerCode,normalizeServerCode,credentialsFromCode} from '../web-supabase/src/server-code.mjs';
+import {generateServerCode,normalizeServerCode,credentialsFromCode,credentialsFromCommercialCode} from '../web-supabase/src/server-code.mjs';
 import {credentialsFromCode as edgeCredentials} from '../supabase/functions/maquis-server-code/credentials.mjs';
 test('code aléatoire unique, format et saisie tolérante',()=>{
  const codes=Array.from({length:100},generateServerCode);
@@ -14,4 +14,13 @@ test('le navigateur et le serveur produisent les mêmes identifiants sans adress
  assert.match(creds.email,/^s\.[a-f0-9]{40}@serveurs\.maquispro\.example$/);
  assert.ok(!creds.email.includes(normalizeServerCode(code).toLowerCase()));
  assert.notDeepEqual(creds,await credentialsFromCode(generateServerCode()));
+});
+
+import {credentialsFromCommercialCode as edgeCommercialCredentials} from '../supabase/functions/maquis-equipe/credentials.mjs';
+test('code commercial : identifiants identiques côté serveur et client, distincts du gérant',async()=>{
+ const code=generateServerCode();
+ const creds=await credentialsFromCommercialCode(code.toLowerCase());
+ assert.deepEqual(creds,await edgeCommercialCredentials(code));
+ assert.match(creds.email,/^c\.[a-f0-9]{40}@commerciaux\.maquispro\.example$/);
+ assert.notDeepEqual(creds,await credentialsFromCode(code));
 });
