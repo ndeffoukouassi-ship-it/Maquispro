@@ -8,6 +8,7 @@ import { matchLabelText } from './label-matching.mjs';
 import { recognizeLabelImage } from './label-ocr.mjs';
 import { credentialsFromCode, credentialsFromCommercialCode } from './server-code.mjs';
 import {initCuisine,mergeCuisineSummary,mergeCuisineHistory} from './cuisine.mjs';
+import {initExpenses} from './expenses.mjs';
 import './style.css';
 import './direction.css';
 
@@ -134,7 +135,7 @@ async function rpc(name,args={}){
   return data;
 }
 function resetUI(){
-  cuisine.reset();state.cuisine=null;
+  cuisine.reset();expenses.reset();state.cuisine=null;
   closeDirection();
   $('#terrain').before($('#page-catalogue'));
   $('#dossier').hidden=true;
@@ -340,6 +341,7 @@ async function refresh(){
     state.stats=mergeCuisineSummary(summary.data||{},state.cuisine||{});
     state.sales=mergeCuisineHistory(sales.data||[],state.cuisine?.ventes||[]);
     render();cuisine.render(state.cuisine);
+    if(!isServer)void expenses.load();
   }catch(e){if(gen===state.generation)status(errorText(e),true);}
   finally{state.refreshing=false;}
 }
@@ -441,6 +443,7 @@ async function enterTenant(maquisId){
   $('#catalogueExportPanel').hidden=server;
   $('#inventoryForm').hidden=server;
   $('#expenseManager').hidden=server;
+  $('#expenseHistoryPanel').hidden=server;
   $('#teamForm').hidden=state.role!=='proprietaire';
   $('#serverCodesPanel').hidden=state.role!=='proprietaire';
   $('#managerInviteCard').hidden=state.role!=='proprietaire';
@@ -1111,12 +1114,6 @@ function bind(){
       p_quantite:Number(f.elements.quantite.value),p_cout_unitaire:Number(f.elements.coutUnitaire.value)
     }),x=>'Approvisionnement confirmé : '+x+' unités en stock.');
   };
-  $('#expenseForm').onsubmit=e=>{
-    e.preventDefault();const f=e.currentTarget;
-    void submitRpc(f,'mp_depense',()=>({p_maquis:state.tenant,
-      p_libelle:f.elements.libelle.value.trim(),p_montant:Number(f.elements.montant.value)}),
-      ()=>'Dépense enregistrée.');
-  };
   $('#inventoryForm').onsubmit=e=>{
     e.preventDefault();const f=e.currentTarget;
     const form=new FormData(f);const counts={};
@@ -1174,8 +1171,9 @@ function bind(){
   initGlobalCatalogue({client,state,rpc,refresh,showPage,assertOnline,status,esc});
 }
 const cuisine=initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,salesReady});
+const expenses=initExpenses({$,client,state,rpc,assertOnline,refresh,esc,money,errorText});
 async function init(){
-  cuisine.bind();
+  cuisine.bind();expenses.bind();
   bind();
   refreshEmailControls();
   if(!configured||!backendReady){

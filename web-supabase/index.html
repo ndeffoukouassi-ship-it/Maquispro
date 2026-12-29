@@ -215,7 +215,32 @@
   </section>
   <section id="page-rapports" class="page" hidden><h2>Ventes et bénéfices</h2>
     <div class="card"><p>Chiffre d'affaires du jour : <b id="reportRevenue">0 F</b></p><p>Coût d'achat estimé du jour : <b id="reportCost">0 F</b></p><p>Bénéfice brut estimé du jour : <b id="reportGross">0 F</b></p><p>Charges enregistrées aujourd'hui : <b id="reportExpenses">0 F</b></p><p id="reportLossRow" hidden>Pertes alimentaires estimées : <b id="reportLoss">0 F</b></p><p>Bénéfice net estimé du jour : <b id="reportNet">0 F</b></p></div>
-    <div id="expenseManager" class="card"><h3>Enregistrer une dépense</h3><form id="expenseForm" class="form"><label>Motif<input name="libelle" required></label><label>Montant FCFA<input name="montant" type="number" step="1" min="1" required></label><button class="green3d">Ajouter une dépense</button></form></div>
+    <div id="expenseManager" class="card"><h3>Enregistrer une dépense</h3>
+      <form id="expenseForm" class="form">
+        <label>Motif<input name="libelle" maxlength="140" placeholder="Ex. Achat de poulet" required></label>
+        <section class="expense-scan">
+          <h4>Scanner un reçu (facultatif)</h4>
+          <label>Photographier ou choisir le reçu<input id="expenseReceiptFile" name="receipt" type="file" accept="image/*" capture="environment"></label>
+          <img id="expenseReceiptPreview" class="expense-receipt-photo" alt="Aperçu du reçu photographié" hidden>
+          <div class="row"><button type="button" class="secondary3d" id="expenseReceiptRead" hidden>Relire le montant</button><button type="button" class="minor" id="expenseReceiptRemove" hidden>Retirer la photo</button></div>
+          <p class="hint">La lecture est faite sur cet appareil. Vérifiez le montant ; le reçu sera joint à la dépense seulement lors de l’enregistrement.</p>
+        </section>
+        <label>Montant (F CFA)<input name="montant" type="number" inputmode="numeric" step="1" min="1" max="1000000000" required></label>
+        <button class="green3d" id="expenseSave" type="submit">Valider la dépense</button>
+        <output id="expenseStatus" class="result" aria-live="polite"></output>
+      </form>
+    </div>
+    <section id="expenseHistoryPanel" class="card">
+      <h3>Historique des dépenses</h3>
+      <button class="secondary3d" id="expenseHistoryRefresh" type="button">Actualiser</button>
+      <div id="expenseHistory" aria-live="polite"></div>
+      <button class="minor" id="expenseMore" type="button" hidden>Afficher plus de dépenses</button>
+      <div id="receiptViewer" class="expense-viewer" hidden>
+        <h4 id="receiptViewerTitle"></h4>
+        <img id="receiptViewerImage" class="expense-receipt-photo" alt="Justificatif de dépense">
+        <button class="secondary3d" id="expenseViewerClose" type="button">Fermer le reçu</button>
+      </div>
+    </section>
     <h3>Historique des ventes</h3><div id="salesList" class="card"></div>
   </section>
   <section id="page-equipe" class="page" hidden><h2>Personnel et accès</h2>

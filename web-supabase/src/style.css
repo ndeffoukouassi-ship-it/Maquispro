@@ -550,3 +550,16 @@ body > header,body > main,body > footer{
 #page-cuisine .cuisine-stock-name{display:flex;align-items:center;gap:8px;min-width:125px}
 #page-cuisine .cuisine-stock-name .cuisine-photo{width:44px}
 @media(max-width:600px){#page-cuisine .cuisine-products{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}#page-cuisine .cuisine-product{padding:7px}}
+
+/* Dépenses : justificatifs photo privés et consultation mobile. */
+.expense-scan{display:grid;gap:.65rem;padding:.85rem;border:1px solid #b6c9c2;border-radius:14px;background:#f4faf7}
+.expense-scan h4,.expense-viewer h4{margin:0;color:#174b3e;font-size:1.02rem}
+.expense-scan input[type=file]{width:100%;max-width:100%;font-size:.92rem;overflow:hidden}
+.expense-receipt-photo{display:block;max-width:100%;width:auto;max-height:65vh;object-fit:contain;justify-self:center;border:1px solid #b6c9c2;border-radius:10px;background:white}
+.expense-receipt-photo[hidden],.expense-viewer[hidden]{display:none}
+.expense-history-row{display:flex;justify-content:space-between;align-items:flex-start;gap:.65rem;padding:.85rem 0;border-bottom:1px solid #cbd8d3;min-width:0}
+.expense-history-row>div{display:grid;gap:.35rem;min-width:0;overflow-wrap:anywhere}
+.expense-history-row>div:last-child{text-align:right;flex-shrink:0}
+.expense-history-row small{font-size:.82rem;color:#49665d}
+.expense-history-row .minor{white-space:normal}
+.expense-viewer{display:grid;gap:.75rem;padding:.85rem;border:1px solid #b6c9c2;border-radius:12px;margin-top:.8rem}
