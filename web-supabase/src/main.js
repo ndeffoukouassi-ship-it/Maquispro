@@ -9,6 +9,7 @@ import { recognizeLabelImage } from './label-ocr.mjs';
 import { credentialsFromCode, credentialsFromCommercialCode } from './server-code.mjs';
 import {initCuisine,mergeCuisineSummary,mergeCuisineHistory} from './cuisine.mjs';
 import {initExpenses} from './expenses.mjs';
+import {bindPasswordVisibility} from './password-visibility.mjs';
 import './style.css';
 import './direction.css';
 
@@ -745,7 +746,7 @@ function bind(){
     const el=$('#'+id),manager=id==='newManager';
     el[manager?'onclick':'onsubmit']=async e=>{
       e.preventDefault();
-      const gen=state.generation,button=manager?el:el.querySelector('button');
+      const gen=state.generation,button=manager?el:el.querySelector('button[type=submit],button:not([type])');
       const out=$(manager?'#managerSecret':id==='staff'?'#staffResult':'#terrainResult');
       if(button.disabled)return;
       button.disabled=true;
@@ -774,7 +775,7 @@ function bind(){
   $('#serverCodeLoginForm').onsubmit=async e=>{
     e.preventDefault();
     if(!configured||!backendReady)return status('Service indisponible.',true);
-    const form=e.currentTarget,button=form.querySelector('button');button.disabled=true;
+    const form=e.currentTarget,button=form.querySelector('button[type=submit],button:not([type])');button.disabled=true;
     let signedIn=false;
     const commercial=codeLoginRole==='commercial';
     try{
@@ -1174,6 +1175,7 @@ function bind(){
 const cuisine=initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,salesReady});
 const expenses=initExpenses({$,client,state,rpc,assertOnline,refresh,esc,money,errorText});
 async function init(){
+  bindPasswordVisibility();
   cuisine.bind();expenses.bind();
   bind();
   refreshEmailControls();

@@ -563,3 +563,14 @@ body > header,body > main,body > footer{
 .expense-history-row small{font-size:.82rem;color:#49665d}
 .expense-history-row .minor{white-space:normal}
 .expense-viewer{display:grid;gap:.75rem;padding:.85rem;border:1px solid #b6c9c2;border-radius:12px;margin-top:.8rem}
+
+/* Afficher / masquer les mots de passe et codes personnels. */
+.password-group{display:grid;gap:5px;min-width:0}
+.password-field{position:relative;display:flex;align-items:center;width:100%;min-width:0}
+.password-field>input{width:100%;min-height:46px;padding-right:58px!important}
+.password-field>.password-eye{position:absolute;right:4px;top:50%;transform:translateY(-50%);display:grid;place-items:center;width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:9px;color:#07543f;background:transparent;box-shadow:none;cursor:pointer}
+.password-field>.password-eye:hover{background:#e7f3ec}
+.password-field>.password-eye[aria-pressed=true]{color:#07543f;background:#e7f3ec}
+.password-field>.password-eye:focus-visible{outline:3px solid #b98b22;outline-offset:1px}
+.password-field>.password-eye svg{display:block;pointer-events:none}
+.password-field>input::-ms-reveal{display:none}
