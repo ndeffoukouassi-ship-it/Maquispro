@@ -319,7 +319,7 @@
 <section id="globalCatalogueModeration" class="card" hidden><h3>Gestion du catalogue commun</h3>
 <h3>Fiches en attente de validation</h3><button id="globalCatalogueRefresh" type="button" class="secondary3d">Actualiser les propositions</button><div id="globalCataloguePending"></div></section><form id="globalCatalogueAdd" class="card form" hidden><h3>Ajouter à mon stock local</h3><label>Prix d'achat (F CFA)<input name="achat" type="number" min="0" required></label><label>Prix de vente (F CFA)<input name="vente" type="number" min="1" required></label><button class="green3d" type="submit">Ajouter à mon stock</button></form></section>
 <section id="terrain" class="panel" hidden>
-<h2>Espace commercial</h2><button type="button" class="green3d" id="newDossier" aria-expanded="false">Enregistrer un maquis</button><p>Nouveau propriétaire et gérant · Validation par la direction</p>
+<h2>Espace commercial</h2><button type="button" class="green3d" id="newDossier" aria-expanded="false">Enregistrer un maquis</button><p>Nouveau propriétaire et gérant · Accès gratuit et immédiat</p>
 <form hidden id="dossier" class="form">
 <label>Nom du maquis<input name="maquis" maxlength="80" required></label>
 <label>Localité<input name="ville" maxlength="80" required></label>
@@ -335,7 +335,7 @@
 <button data-section="staff">Créer un commercial</button>
 <button data-section="catalogue" id="adminCatalogueButton" data-page="catalogue">Catalogue des boissons</button>
 <button data-section="clients">Maquis et licences</button>
-<button data-section="validation">Validations</button>
+
 <button data-section="finances">Suivi financier</button>
 <button data-section="tarifs">Abonnements</button>
 </nav></div>
@@ -344,8 +344,9 @@
 <input type="hidden" name="action" value="commercial">
 <label>Nom<input name="nom" maxlength="80" autocomplete="family-name" required></label><label>Prénom<input name="prenom" maxlength="80" autocomplete="given-name" required></label><label>Téléphone ivoirien<input type="tel" name="tel" autocomplete="tel" placeholder="+225 07 00 00 00 00" required></label><button class="green3d" type="submit">Créer le compte et son code</button><output id="staffResult" aria-live="polite"></output><button hidden class="minor" type="button" id="copyCommercialCode">Copier le code commercial</button><p class="hint">Transmettez le code uniquement au commercial. Aucun e-mail ni SMS n’est envoyé.</p></form>
 <div class="admin-pricing" id="tarifs" hidden>
-    <span>Abonnement mensuel <b>5 000 F CFA</b></span>
-    <span>Abonnement annuel <b>50 000 F CFA</b></span>
+    <p><strong>Accès gratuit pendant le lancement.</strong> Aucun paiement ni validation de dossier requis.</p>
+    <span>Tarif mensuel prévu <b>5 000 F CFA</b></span>
+    <span>Tarif annuel prévu <b>50 000 F CFA</b></span>
   </div>
   <section id="clients" hidden class="admin-overview" aria-labelledby="adminOverviewTitle">
     <div class="admin-overview-title"><h3 id="adminOverviewTitle">Suivi des établissements et des licences</h3><button id="adminRefresh" class="secondary3d" type="button">Actualiser les clients</button></div>
@@ -365,7 +366,7 @@
       <table class="admin-table"><thead><tr><th>Maquis / Ville</th><th>Formule</th><th>Statut</th><th>Expiration</th><th>Gestion</th></tr></thead>
       <tbody id="adminRows"><tr><td colspan="5">Connecte-toi avec un compte administrateur IGC autorisé.</td></tr></tbody></table>
     </div>
-    <p class="hint" id="adminCountNote">Les renouvellements doivent être validés après contrôle du paiement par IGC. Aucune activation automatique.</p>
+    <p class="hint" id="adminCountNote">Les dossiers complets sont activés automatiquement pendant la période gratuite.</p>
   </section>
   <section class="card" id="finances" hidden><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
 <form id="activateForm" hidden class="form card"><h3>Activer une licence</h3>

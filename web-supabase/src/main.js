@@ -224,17 +224,18 @@ function renderAdminClients(){
   const rows=filtrerParc(state.adminClients,$('#adminSearch').value,$('#adminFilter').value);
   $('#adminRows').innerHTML=rows.length?rows.map(m=>{
     const status=m.licence;
-    const period=m.periode_abonnement==='annuel'?'Annuel':m.periode_abonnement==='mensuel'?'Mensuel':'Non choisie';
+    const free=m.periode_abonnement==='gratuit';
+    const period=free?'Gratuit':m.periode_abonnement==='annuel'?'Annuel':m.periode_abonnement==='mensuel'?'Mensuel':'Non choisie';
     const renewal=status.days!==null&&status.days>=0&&status.key==='bientot'?' ('+status.days+' j)':'';
     return '<tr><td><strong>'+esc(m.nom)+'</strong><small>'+esc(m.ville||'Ville non renseignée')+'</small><code>'+esc(m.id)+'</code></td>'+
       '<td>'+period+'</td><td><span class="admin-status admin-status-'+esc(status.key)+'">'+esc(status.label)+renewal+'</span></td>'+
-      '<td>'+displayDate(m.expire_le)+'</td><td><button class="secondary3d admin-select" type="button" data-admin-select="'+esc(m.id)+'">'+
-      (status.key==='en_attente'?'Préparer activation':'Préparer renouvellement')+'</button></td></tr>';
+      '<td>'+(free?'Sans échéance':displayDate(m.expire_le))+'</td><td>'+(free?(status.key==='actif'?'Accès gratuit':'—'):'<button class="secondary3d admin-select" type="button" data-admin-select="'+esc(m.id)+'">'+
+      (status.key==='en_attente'?'Préparer activation':'Préparer renouvellement')+'</button>')+'</td></tr>';
   }).join(''):'<tr><td colspan="5">Aucun maquis dans ce filtre.</td></tr>';
   const countText=rows.length+' établissement(s) affiché(s) sur '+stats.total+'.';
   $('#adminCountNote').textContent=countText+
     (state.adminTruncated?' Affichage limité aux 500 établissements les plus récents.':'')+
-    ' Les montants sont des tarifs contractuels, pas des paiements vérifiés. Les ventes réelles restent verrouillées.';
+    ' Accès gratuit et immédiat pour les nouveaux dossiers ; aucun règlement requis.';
 }
 
 async function loadAdminClients(){
@@ -273,8 +274,8 @@ function render(){
   $('#maquisName').textContent=state.maquis?.nom||'Votre maquis';
   $('#roleName').textContent='Espace '+nameRole(state.role);
   $('#licenceStatus').textContent=state.maquis
-    ?'Statut : '+state.maquis.statut+' · '+(state.maquis.ville||'')+
-       (state.maquis.expire_le?' · expire le '+new Date(state.maquis.expire_le).toLocaleDateString('fr-FR'):'')
+    ?'Statut : '+state.maquis.statut+(state.maquis.periode_abonnement==='gratuit'?' · Gratuit':'')+' · '+(state.maquis.ville||'')+
+       (state.maquis.periode_abonnement!=='gratuit'&&state.maquis.expire_le?' · expire le '+new Date(state.maquis.expire_le).toLocaleDateString('fr-FR'):'')
     :'Licence en attente';
   $('#salesTitle').textContent=state.role==='serveur'?'Ventes déclarées':'Ruptures de stock';
   const food=state.cuisine?.mode!=='boissons'?(state.cuisine?.ingredients||[]):[];
@@ -321,7 +322,7 @@ async function refresh(){
   try{
     const tenant=state.tenant,isServer=state.role==='serveur';
     const [maquis,drinks,summary,sales,kitchen]=await Promise.all([
-      client.from('mp_maquis').select('id,nom,ville,statut,expire_le').eq('id',tenant).single(),
+      client.from('mp_maquis').select('id,nom,ville,statut,periode_abonnement,expire_le').eq('id',tenant).single(),
       isServer?client.rpc('mp_catalogue_serveur',{p_maquis:tenant}):
         client.from('mp_boissons').select('id,nom,prix_achat,prix_vente,stock,code_barres,actif,image_path').eq('maquis_id',tenant).order('nom'),
       client.rpc('mp_tableau_de_bord',{p_maquis:tenant}),
@@ -762,7 +763,7 @@ function bind(){
           newCommercialCode=result.code;
           out.textContent='Compte commercial créé. Code à transmettre en privé : '+result.code;
           $('#copyCommercialCode').hidden=false;
-        }else out.textContent=result.code?'Code gérant à transmettre en privé (affiché une seule fois) · '+result.code:'Compte créé.';
+        }else out.textContent=result.code?(id==='dossier'?'Les deux comptes sont créés et actifs gratuitement. ':'')+'Code gérant à transmettre en privé (affiché une seule fois) · '+result.code:'Compte créé.';
         if(manager)await loadCurrentManager();
         if(state.admin)await loadAdminClients();
       }catch(err){if(gen===state.generation)out.textContent=errorText(err);}

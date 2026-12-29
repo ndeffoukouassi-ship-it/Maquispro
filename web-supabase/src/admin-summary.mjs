@@ -8,6 +8,7 @@ export function licenceInfo(maquis,now=new Date()){
   if(status==='en_attente')return {key:'en_attente',label:'En attente',days:null};
   if(status==='expire')return {key:'expire',label:'Expiré',days:null};
   if(status!=='actif')return {key:'inconnu',label:'À vérifier',days:null};
+  if(maquis?.periode_abonnement==='gratuit')return {key:'actif',label:'Actif · Gratuit',days:null};
   const expiry=maquis?.expire_le?Date.parse(maquis.expire_le):NaN;
   if(!Number.isFinite(expiry))return {key:'inconnu',label:'Expiration à vérifier',days:null};
   // Horloge locale Abidjan : UTC+0, sans changement d'heure.

@@ -8,7 +8,7 @@ test('Profils et direction : une seule rubrique ouverte',()=>{
  const $=id=>items.get(id);
  const buttons=attr=>[...html.matchAll(new RegExp('data-'+attr+'="([^"]+)"','g'))].map(([,value])=>({dataset:{[attr]:value},setAttribute(){}}));
  const sections=buttons('section'),profiles=buttons('access');
- assert.equal(sections.length,6);assert.equal(profiles.length,4);
+ assert.equal(sections.length,5);assert.equal(profiles.length,4);
  const $$=selector=>selector==='[data-section]'?sections:profiles;
  const source=js.slice(js.indexOf('function closeDirection()'),js.indexOf("  for(const b of $$('[data-go]')"));
  new Function('$','$$','state','showPage','renderAdminClients','let codeLoginRole; let newCommercialCode;'+source+'}\nbind();')($,$$,{admin:true},()=>{},()=>{});

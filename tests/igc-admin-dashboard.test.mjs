@@ -28,3 +28,13 @@ test('Calcul des compteurs et filtres, sans inventer de recettes encaissées',()
  assert.equal(filtrerParc(rows,'','bientot',now)[0].nom,'Alpha');
 });
 
+
+test('Les accès gratuits actifs n’ont pas de renouvellement et les suspensions restent bloquées',()=>{
+ const gratuit={...m('Gratuit','actif'),periode_abonnement:'gratuit'};
+ assert.deepEqual(licenceInfo(gratuit,now),{key:'actif',label:'Actif · Gratuit',days:null});
+ assert.equal(licenceInfo({...gratuit,expire_le:'2026-01-01T00:00:00Z'},now).key,'actif');
+ assert.equal(licenceInfo({...gratuit,statut:'suspendu'},now).key,'suspendu');
+ assert.equal(licenceInfo({...gratuit,statut:'expire'},now).key,'expire');
+ assert.equal(resumeParc([gratuit],now).actifs,1);
+ assert.equal(resumeParc([gratuit],now).aRenouveler,0);
+});
