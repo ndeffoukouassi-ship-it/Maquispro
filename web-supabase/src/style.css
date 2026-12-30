@@ -574,3 +574,11 @@ body > header,body > main,body > footer{
 .password-field>.password-eye:focus-visible{outline:3px solid #b98b22;outline-offset:1px}
 .password-field>.password-eye svg{display:block;pointer-events:none}
 .password-field>input::-ms-reveal{display:none}
+
+/* Gestion des accès de la direction IGC. */
+.admin-table .admin-access{display:block;margin:0 0 7px;min-width:128px;font-size:.85rem;padding:10px 11px}
+.direction-access{margin-top:18px;border:2px solid #d3b652;max-width:760px}
+.direction-access h4,.direction-access p{margin:0}
+.direction-access-actions{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(185px,1fr))}
+.direction-secret{padding:16px;border-radius:12px;background:#fff5d6;border:1px solid #c5a244;display:grid;gap:10px;color:#124634}
+.direction-secret code{font-size:1.12rem;font-weight:800;overflow-wrap:anywhere;background:white;padding:12px;border-radius:8px}

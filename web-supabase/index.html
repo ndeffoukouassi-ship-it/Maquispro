@@ -367,6 +367,26 @@
       <tbody id="adminRows"><tr><td colspan="5">Connecte-toi avec un compte administrateur IGC autorisé.</td></tr></tbody></table>
     </div>
     <p class="hint" id="adminCountNote">Les dossiers complets sont activés automatiquement pendant la période gratuite.</p>
+    <section id="directionAccessPanel" class="card form direction-access" hidden aria-labelledby="directionAccessTitle">
+      <div class="admin-overview-title"><h3 id="directionAccessTitle">Gérer les accès</h3><button id="directionAccessClose" type="button" class="minor">Fermer</button></div>
+      <h4 id="directionAccessName"></h4><p id="directionAccessOwner"></p><p id="directionAccessCurrentStatus"></p>
+      <form id="directionAccessPhoneForm" class="form">
+        <label>Téléphone de connexion du propriétaire<input id="directionAccessPhone" type="tel" autocomplete="off" required></label>
+        <button id="directionAccessPhoneSave" type="submit" class="green3d">Modifier le téléphone</button>
+      </form>
+      <div class="direction-access-actions">
+        <button id="directionAccessPassword" type="button" class="gold3d">Réinitialiser le mot de passe</button>
+        <button id="directionAccessManager" type="button" class="gold3d">Réinitialiser le code du gérant</button>
+        <button id="directionAccessStatus" type="button" class="secondary3d">Suspendre ce maquis</button>
+      </div>
+      <section id="directionAccessSecretBox" class="direction-secret" hidden>
+        <strong id="directionAccessSecretLabel"></strong>
+        <code id="directionAccessSecret"></code>
+        <p class="hint">Affiché une seule fois. Transmettez-le en privé ; le propriétaire pourra ensuite changer son mot de passe.</p>
+        <div class="row"><button id="directionAccessCopy" type="button" class="green3d">Copier</button><button id="directionAccessHideSecret" type="button" class="minor">Masquer</button></div>
+      </section>
+      <output id="directionAccessMessage" class="result" aria-live="polite"></output>
+    </section>
   </section>
   <section class="card" id="finances" hidden><h3>Suivi financier</h3><p>Derniers règlements confirmés manuellement depuis la mise en service du registre.</p><div id="ledger"></div></section>
 <form id="activateForm" hidden class="form card"><h3>Activer une licence</h3>

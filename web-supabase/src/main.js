@@ -10,6 +10,7 @@ import { credentialsFromCode, credentialsFromCommercialCode } from './server-cod
 import {initCuisine,mergeCuisineSummary,mergeCuisineHistory} from './cuisine.mjs';
 import {initExpenses} from './expenses.mjs';
 import {bindPasswordVisibility} from './password-visibility.mjs';
+import {initDirectionAccess} from './direction-access.mjs';
 import './style.css';
 import './direction.css';
 
@@ -230,7 +231,7 @@ function renderAdminClients(){
     const renewal=status.days!==null&&status.days>=0&&status.key==='bientot'?' ('+status.days+' j)':'';
     return '<tr><td><strong>'+esc(m.nom)+'</strong><small>'+esc(m.ville||'Ville non renseignée')+'</small><code>'+esc(m.id)+'</code></td>'+
       '<td>'+period+'</td><td><span class="admin-status admin-status-'+esc(status.key)+'">'+esc(status.label)+renewal+'</span></td>'+
-      '<td>'+(free?'Sans échéance':displayDate(m.expire_le))+'</td><td>'+(free?(status.key==='actif'?'Accès gratuit':'—'):'<button class="secondary3d admin-select" type="button" data-admin-select="'+esc(m.id)+'">'+
+      '<td>'+(free?'Sans échéance':displayDate(m.expire_le))+'</td><td><button type="button" class="green3d admin-access" data-admin-access="'+esc(m.id)+'">Gérer les accès</button>'+(free?'':'<button class="secondary3d admin-select" type="button" data-admin-select="'+esc(m.id)+'">'+
       (status.key==='en_attente'?'Préparer activation':'Préparer renouvellement')+'</button>')+'</td></tr>';
   }).join(''):'<tr><td colspan="5">Aucun maquis dans ce filtre.</td></tr>';
   const countText=rows.length+' établissement(s) affiché(s) sur '+stats.total+'.';
@@ -331,6 +332,7 @@ async function refresh(){
         client.from('mp_ventes').select('operation_id,nom_boisson,prix_vente,cree_le').eq('maquis_id',tenant).order('cree_le',{ascending:false}).limit(60),
       client.rpc('mp_cuisine',{p_maquis:tenant,p_action:'lire'})
     ]);
+    if(gen===state.generation&&maquis.error?.code==='PGRST116'){resetUI();$('#authPanel').hidden=false;status('Accès à ce maquis suspendu ou révoqué. Contacte la direction IGC.',true);return;}
     for(const r of [maquis,drinks,summary,sales])if(r.error)throw r.error;
     if(gen!==state.generation)return;
     state.maquis=maquis.data;
@@ -363,7 +365,7 @@ function renderMyMaquis(){
   panel.hidden=state.myMaquis.length===0;
 }
 async function loadMyMaquis(){
-  state.myMaquis=[];
+  state.myMaquis=[];state.blockedMaquis=false;
   if(!client||!state.user)return;
   const {data:members,error}=await client.from('mp_membres')
     .select('maquis_id,role').eq('user_id',state.user.id).eq('actif',true);
@@ -374,6 +376,7 @@ async function loadMyMaquis(){
       .select('id,nom,ville,statut,proprietaire_uid').in('id',ids);
     if(err)throw err;
     const byId=new Map((maquis||[]).map(m=>[m.id,m]));
+    state.blockedMaquis=ids.some(id=>!byId.has(id));
     state.myMaquis=(members||[]).filter(m=>byId.has(m.maquis_id)).map(m=>({
       ...byId.get(m.maquis_id),role:m.role
     })).sort((a,b)=>a.nom.localeCompare(b.nom,'fr'));
@@ -509,7 +512,7 @@ async function enterAfterAuth(user){
   $('#myMaquisPanel').hidden=true;
   $('#authPanel').hidden=state.admin;
   status(state.admin?'Direction IGC · Gestion des commerciaux et validation des dossiers.'
-    :'Compte connecté. Aucun maquis ne t’a encore été attribué par le propriétaire ou IGC.');
+    :state.blockedMaquis?'Accès au maquis suspendu ou révoqué. Contacte la direction IGC.':'Compte connecté. Aucun maquis ne t’a encore été attribué par le propriétaire ou IGC.');
 }
 function resetLabelSaleTest(){
   state.saleLabelOcrVersion++;
@@ -660,6 +663,7 @@ async function equipe(body){
   return data;
 }
 function closeDirection(){
+  directionAccess.reset();
   for(const id of ['staff','clients','finances','tarifs','activateForm','closeSection'])$('#'+id).hidden=true;
   $('#page-catalogue').hidden=true;
   for(const b of $$('[data-section]'))b.setAttribute('aria-pressed','false');
@@ -1142,6 +1146,8 @@ function bind(){
   $('#adminSearch').addEventListener('input',renderAdminClients);
   $('#adminFilter').addEventListener('change',renderAdminClients);
   $('#adminRows').addEventListener('click',e=>{
+    const access=e.target.closest('button[data-admin-access]');
+    if(state.admin&&access){const item=state.adminClients.find(m=>m.id===access.dataset.adminAccess);if(item)void directionAccess.open(item);return;}
     const b=e.target.closest('button[data-admin-select]');
     if(!state.admin||!b||!uuidRE.test(b.dataset.adminSelect))return;
     const item=state.adminClients.find(m=>m.id===b.dataset.adminSelect);
@@ -1174,8 +1180,10 @@ function bind(){
 }
 const cuisine=initCuisine({$,state,rpc,refresh,showPage,esc,money,errorText,salesReady});
 const expenses=initExpenses({$,client,state,rpc,assertOnline,refresh,esc,money,errorText});
+const directionAccess=initDirectionAccess({$,client,state,phone,errorText,refreshClients:loadAdminClients});
 async function init(){
   bindPasswordVisibility();
+  directionAccess.bind();
   cuisine.bind();expenses.bind();
   bind();
   refreshEmailControls();

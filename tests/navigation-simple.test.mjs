@@ -11,7 +11,7 @@ test('Profils et direction : une seule rubrique ouverte',()=>{
  assert.equal(sections.length,5);assert.equal(profiles.length,4);
  const $$=selector=>selector==='[data-section]'?sections:profiles;
  const source=js.slice(js.indexOf('function closeDirection()'),js.indexOf("  for(const b of $$('[data-go]')"));
- new Function('$','$$','state','showPage','renderAdminClients','let codeLoginRole; let newCommercialCode;'+source+'}\nbind();')($,$$,{admin:true},()=>{},()=>{});
+ new Function('$','$$','state','showPage','renderAdminClients','directionAccess','let codeLoginRole; let newCommercialCode;'+source+'}\nbind();')($,$$,{admin:true},()=>{},()=>{},{reset(){}});
  for(const b of profiles){
   b.onclick();
   for(const id of ['ownerAccess','emailAccess','serverCodeLoginForm'])assert.equal($('#'+id).hidden,id!==b.dataset.access);
