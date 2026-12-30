@@ -1,0 +1,23 @@
+{
+  "name": "maquispro-supabase-web",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "check": "node --check src/main.js && node --check src/catalog-export.js",
+    "prebuild": "node scripts/copy-ocr-assets.mjs"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.95.0",
+    "@tesseract.js-data/fra": "1.0.0",
+    "@zxing/library": "0.21.3",
+    "tesseract.js": "6.0.1",
+    "tesseract.js-core": "6.0.0"
+  },
+  "devDependencies": {
+    "vite": "7.3.8"
+  }
+}
